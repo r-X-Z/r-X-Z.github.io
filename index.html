@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<!--
+  汪格测试 · 小狗人格趣味测试
+  Copyright © 2026 汪格测试. 保留所有权利。
+  本站的题目、选项、结果文案、性格维度、插画 SVG、页面设计与代码均为原创，
+  未经书面许可，不得复制、改编、转载或用于任何商业用途。
+  仅采用「答题—出结果」这一通用产品形式，未使用任何第三方测试站的素材或表述。
+-->
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="author" content="汪格测试" />
+  <meta name="copyright" content="Copyright © 2026 汪格测试. 保留所有权利。" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="汪格测试：24/48/72 题三档原创趣味测试，测出你的小狗人格。16 种狗狗人格，看看你是哪一只。" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>汪格测试 WAGGE｜你是哪种小狗？超准人格测试 🐾</title>
+  <!-- SVG favicon 优先；png fallback 兼容旧版 Safari（不支持 SVG 图标） -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23FFF1E4'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle'%3E%F0%9F%90%B6%3C/text%3E%3C/svg%3E" />
+  <link rel="alternate icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==" />
+  <link rel="stylesheet" href="styles.css" />
+  <!-- 说明：解锁为口令模式，用户发作品截图私信→站主核对后发口令→用户输入口令解锁；口令为前端常量，防普通白嫖不防翻源码 -->
+</head>
+<body>
+  <div class="paw-bg" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <button class="brand" id="brandBtn" type="button" aria-label="回到首页">
+      <span class="brand-mark">🐾</span>
+      <span class="brand-text">
+        <span class="brand-name">汪格测试</span>
+        <span class="brand-en">WAGGE · DOG PERSONALITY</span>
+      </span>
+    </button>
+    <nav class="header-nav" aria-label="主导航">
+      <button type="button" data-nav="quiz">开始测试</button>
+      <button type="button" data-nav="archive">狗狗档案库</button>
+    </nav>
+  </header>
+
+  <main id="app" class="app-shell">
+    <!-- 首页 -->
+    <section class="view active" id="view-home" aria-labelledby="homeTitle">
+      <!-- 回到上次报告：页内横幅，不弹窗骚扰 -->
+      <div class="resume-banner hidden" id="resumeBanner">
+        <span>🐾 检测到你上次测过啦，要直接回到你的小狗报告吗？</span>
+        <button type="button" id="resumeViewBtn">查看报告</button>
+        <button type="button" id="resumeDismissBtn">重新测</button>
+      </div>
+      <!-- 轻柔滚动弹幕：循环展示模拟用户动态，不弹窗骚扰 -->
+      <div class="danmu-wrap" aria-hidden="true">
+        <div class="danmu-track" id="danmuTrack"></div>
+      </div>
+
+      <div class="hero">
+        <div class="hero-copy">
+          <span class="eyebrow">WAGGE · DOG PERSONALITY TEST</span>
+          <h1 id="homeTitle">你表面是人，骨子里是哪种<span class="hl">小狗</span>？</h1>
+          <p class="lead">24 / 48 / 72 题三档任选，测出藏在你性格里的那只狗 🐾 测完的人都说：太准了！</p>
+          <div class="mode-picker" role="group" aria-label="选择题目数量">
+            <button class="mode-btn active" id="quickModeBtn" type="button" data-mode="quick">
+              <span class="mode-paw paw-fast" aria-hidden="true">🐾</span>
+              <span class="mode-name">极速版</span><span class="mode-count">24 题</span>
+              <small>刷到就测，3 分钟出结果</small>
+            </button>
+            <button class="mode-btn" id="mediumModeBtn" type="button" data-mode="medium">
+              <span class="mode-paw paw-mid" aria-hidden="true">🐾🐾</span>
+              <span class="mode-name">适量版</span><span class="mode-count">48 题</span>
+              <small>不快不慢，测得刚刚好</small>
+            </button>
+            <button class="mode-btn" id="fullModeBtn" type="button" data-mode="full">
+              <span class="mode-paw paw-full" aria-hidden="true">🐾🐾🐾</span>
+              <span class="mode-name">详细版</span><span class="mode-count">72 题</span>
+              <small>重度玩家，越测越上头</small>
+            </button>
+            <div class="mode-tip">三档随机抽题、每次不重样，基础报告都免费 🐾</div>
+          </div>
+          <div class="social-hint">
+            <p>💬“测完是萨摩耶，完全就是我本人😭”</p>
+            <p>💬“朋友测出柯基，社交悍匪实锤”</p>
+          </div>
+          <button class="btn btn-primary btn-lg" id="startBtn" type="button">
+            开始测试 <span aria-hidden="true">→</span>
+          </button>
+          <div class="hero-meta">
+            <span>🐾 原创题目</span>
+            <span>🐶 16 种人格</span>
+            <span>🔒 本地计分</span>
+          </div>
+          <button class="btn btn-link-simple history-entry" id="historyHomeBtn" type="button">🕘 查看我的测试记录</button>
+        </div>
+        <!-- 首页插画容器：内容由 JS 动态注入 SVG -->
+        <div class="hero-art" id="heroArt" aria-hidden="true"></div>
+      </div>
+
+      <!-- 首页横向滚动预览：4 种人格卡片缩略图，一眼看到产出效果 -->
+      <div class="preview-block">
+        <h3 class="preview-title">测完能拿到这样的卡片</h3>
+        <div class="preview-scroll" id="previewScroll" aria-label="结果卡片预览"></div>
+      </div>
+
+      <div class="home-cards">
+        <div class="info-card">
+          <div class="info-icon">🦴</div>
+          <h3>怎么玩</h3>
+          <p>可选 24 / 48 / 72 题三档，都是四选一（另有少量程度题）。选最像你的那个，做完立刻出详细报告。</p>
+        </div>
+        <div class="info-card">
+          <div class="info-icon">🔗</div>
+          <h3>分享结果</h3>
+          <p>生成一条带结果的链接，朋友点开就能看到你是什么狗，不用截图。</p>
+        </div>
+      </div>
+
+      <div class="archive-entry">
+        <button class="archive-entry-btn" id="archiveEntryBtn" type="button">
+          📚 16 犬种完整档案库 <span>全部人格简介免费看 →</span>
+        </button>
+      </div>
+
+      <p class="share-tip">🐾测完一键生成链接，可以直接甩给朋友一起测！</p>
+
+      <!-- 温和提示：分享赠送的额外福利，不弹窗、不锁核心体验 -->
+      <p class="unlock-hint-home">✨分享你的小狗人格结果到小红书，带上话题 <b>#性格测试 #狗狗测试 #人格测试</b>，可以解锁额外赠送的深度性格档案<br />基础测试报告全部免费开放，深度档案为分享后的福利内容🐾</p>
+
+      <p class="originality-note">
+        本题目、选项、结果文案与狗狗插画均为本站原创，仅采用「答题—出结果」这一通用产品形式，未使用其他测试站的素材或表述。
+      </p>
+    </section>
+
+    <!-- 答题页 -->
+    <section class="view" id="view-quiz" aria-labelledby="quizTitle">
+      <div class="quiz-top">
+        <button class="quiz-home-btn" id="quizHomeBtn" type="button" aria-label="返回主页">⌂ 主页</button>
+        <button class="icon-btn" id="quizBackBtn" type="button" aria-label="返回上一题">←</button>
+        <div class="progress-wrap">
+          <div class="progress-label"><span id="progressText">1 / 24</span><span id="progressPct">4%</span></div>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+      </div>
+      <!-- 进度鼓励文案：已完成 XX%，马上解锁你的小狗人格 -->
+      <p class="progress-encourage" id="progressEncourage">已完成 0%，马上解锁你的小狗人格✨</p>
+      <div class="quiz-body">
+        <span class="q-tag" id="qTag">第 1 题</span>
+        <h2 id="quizTitle" class="q-title"></h2>
+        <p class="q-hint">选择最像你的那一项，不用想太久</p>
+        <!-- 选中答案后的摇尾巴轻反馈（小狗剪影，CSS 动画） -->
+        <div class="wag-feedback" id="wagFeedback" aria-hidden="true">🐕</div>
+        <div class="options" id="options" role="group" aria-label="答案选项"></div>
+        <p class="keyboard-tip">小提示：按键盘上的数字键也能作答</p>
+        <!-- 自动保存提示 -->
+        <p class="autosave-tip">🔒 答题自动保存在浏览器，关闭页面重新打开可恢复进度</p>
+      </div>
+    </section>
+
+    <!-- 结果加载 -->
+    <section class="view" id="view-loading" aria-live="polite">
+      <div class="loading-box">
+        <!-- 加载页丰富小狗动画：三只小狗依次摇尾 -->
+        <div class="loading-dogs" aria-hidden="true">
+          <span class="loading-dog d1">🐕</span>
+          <span class="loading-dog d2">🐶</span>
+          <span class="loading-dog d3">🦮</span>
+        </div>
+        <h2>小狗正在摇尾巴…</h2>
+        <p id="loadingTip">正在把你的答案拼成一只狗</p>
+        <div class="loading-bar"><span></span></div>
+      </div>
+    </section>
+
+    <!-- 结果页 -->
+    <section class="view" id="view-result" aria-labelledby="resultTitle">
+      <div class="result-card" id="resultCard">
+        <div class="result-head">
+          <!-- 结果插画容器：内容由 JS 动态注入 SVG -->
+          <div class="result-avatar" id="resultAvatar" aria-hidden="true"></div>
+          <div class="result-head-text">
+            <div class="result-badges">
+              <span class="badge rarity" id="resultRarity">常见款</span>
+              <span class="badge match" id="resultMatch">契合度 92%</span>
+            </div>
+            <h2 id="resultTitle">—</h2>
+            <p class="result-code" id="resultCode">人格编号 No.01</p>
+          </div>
+        </div>
+
+        <!-- 趣味狗格鉴定书：梗图式大卡，结合犬种+八维现算，截图可发 -->
+        <div class="cert-card" id="certCard">
+          <div class="cert-top"><span>🐾 汪格小狗人格鉴定书</span><span class="cert-stamp">已鉴定</span></div>
+          <p class="cert-title" id="certTitle"></p>
+          <p class="cert-roast" id="certRoast"></p>
+          <div class="cert-tags" id="certTags"></div>
+          <p class="cert-foot" id="certFoot"></p>
+        </div>
+
+        <div class="card-watermark" aria-label="汪格测试原创标识">
+          <span class="wm-mark">🐾</span>
+          <span class="wm-name">汪格测试 <small>WAGGE</small></span>
+          <span class="wm-sub">原创小狗人格测试</span>
+        </div>
+        <p class="screenshot-tip">✨截图卡片，直接发小红书/抖音</p>
+
+        <!-- 社交短句：专为截图发社交设计（15 字内） -->
+        <p class="social-slogan" id="resultSocialSlogan"></p>
+
+        <p class="result-tagline" id="resultTagline"></p>
+        <p class="result-desc" id="resultDesc"></p>
+
+        <div class="keywords" id="resultKeywords"></div>
+
+        <div class="friend-banner hidden" id="friendBanner">
+          🐾 这是朋友分享给你的结果。想测自己的？<button type="button" id="friendRetestBtn">我也测测</button>
+        </div>
+
+        <section class="result-section">
+          <h3>你的性格八维</h3>
+          <p class="section-sub">分数越高，这项特质越明显</p>
+          <!-- 本次迭代：八维改为雷达图上方的名字+分数卡片网格；旧竖向 dim 进度条已移除 -->
+          <div class="radar-top-labels" id="radarTopLabels" aria-label="性格八维分数"></div>
+          <!-- 原生 SVG 雷达图：仅保留网格与多边形，外圈文字已用 CSS 隐藏 -->
+          <div class="dims-wrap">
+            <div class="radar-frame">
+              <div class="radar-wrap" id="resultRadar" aria-label="性格八维雷达图"></div>
+            </div>
+          </div>
+          <div class="dark-side-box" id="darkSideBox" aria-label="你的性格暗面"></div>
+          <p class="dark-side-note">🌫 再好的狗也有踩雷的时候——这两条是你的性格暗面，看看准不准 🐾</p>
+        </section>
+
+        <section class="result-section">
+          <h3>日常小剧场</h3>
+          <p class="section-sub">几个生活片段，看看这只狗平时怎么出场</p>
+          <div class="scene-list" id="resultScenes"></div>
+        </section>
+
+        <section class="result-section">
+          <h3>你的性格优点</h3>
+          <p class="section-sub">这些是你身上很亮的部分，结合你的狗狗特征来看</p>
+          <ul class="trait-list good" id="resultStrengths"></ul>
+        </section>
+
+        <section class="result-section">
+          <h3>可以留意的小缺点</h3>
+          <p class="section-sub">不是批评，是这只狗偶尔会踩的小坑</p>
+          <ul class="trait-list warn" id="resultWeaknesses"></ul>
+        </section>
+
+        <section class="result-section">
+          <h3>和你最合拍的狗狗</h3>
+          <p class="section-sub">性格互补，才更容易长久地腻在一起</p>
+          <div class="match-grid" id="resultMatches"></div>
+        </section>
+
+        <section class="result-section">
+          <h3>和这只狗相处的小贴士</h3>
+          <ul class="tips" id="resultTips"></ul>
+        </section>
+
+        <section class="result-section alt-match-section">
+          <h3>🔍隐藏副人格</h3>
+          <p id="resultAlt"></p>
+        </section>
+
+        <!-- 测测朋友 + 人格对比 -->
+        <section class="result-section social-section">
+          <h3>和朋友一起玩</h3>
+          <div class="social-howto">
+            <p class="howto-title">怎么和朋友测匹配度？4 步就好 👇</p>
+            <ol class="howto-steps">
+              <li>先测出<b>你自己的</b>小狗结果，就在这一页</li>
+              <li>点下面「发给朋友测一测」，把链接发给朋友</li>
+              <li>朋友打开后点<b>「我也测测」</b>，测出他自己的结果，再把<b>那条结果链接</b>发回给你</li>
+              <li>把朋友的结果链接粘到下方输入框，点「看看匹配」就出合拍度 🐾</li>
+            </ol>
+            <p class="howto-tip">💡 要粘贴的是朋友<b>测完后的结果链接</b>（带 r= 和 s=），不是测试首页链接。</p>
+            <button class="btn btn-ghost" id="copyInviteGuideBtn" type="button">📋 一键复制发给朋友的邀请语</button>
+          </div>
+          <div class="social-btns">
+            <button class="btn btn-ghost" id="inviteFriendBtn" type="button">🐾 测测朋友是什么小狗</button>
+            <button class="btn btn-ghost" id="toArchiveBtn" type="button">📚 看看16种狗的完整档案</button>
+          </div>
+          <div class="compare-box">
+            <p class="compare-label">粘贴朋友分享的链接，看看你俩有多合拍</p>
+            <div class="compare-row">
+              <input type="text" id="compareInput" placeholder="粘贴朋友的结果链接…" aria-label="朋友结果链接" />
+              <button class="btn btn-ghost" id="compareBtn" type="button">看看匹配</button>
+            </div>
+            <div class="compare-result hidden" id="compareResult">
+              <p id="compareScore"></p>
+              <div class="match-fun" id="matchFun">
+                <p class="match-title" id="matchTitle"></p>
+                <p class="match-roast" id="matchRoast"></p>
+                <div class="dog-sketch" id="dogSketch"></div>
+              </div>
+              <p class="compare-locked hidden" id="compareLocked">深度匹配长解读属于增值福利，分享解锁后可见。趣味匹配分数人人可见 🐾</p>
+              <div class="deep-desc hidden" id="compareDeep"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 当前犬种完整深度档案：仅 unlockSocialBonus=true 时渲染 -->
+        <section class="result-section deep-section hidden" id="deepSection">
+          <h3>🎁 你的专属深度档案</h3>
+          <p class="section-sub">根据你实测的八维分数生成 · 换个人测同一只狗，内容也不一样</p>
+          <div class="deep-desc" id="resultDeepDesc"></div>
+        </section>
+        <!-- 未解锁：分享赠送福利的说明 + 就地解锁入口 -->
+        <section class="result-section deep-locked" id="deepLocked">
+          <h3>🔒 解锁你的专属深度档案</h3>
+          <p class="section-sub">不只是犬种通用文案——会根据你实测的八维分数，现场生成一份只属于你的个人档案</p>
+          <div class="locked-preview" id="resultDeepPreview"></div>
+          <p class="locked-hint">解锁后包含：恋爱相处 · 交友建议 · 性格避雷 · 成长建议 · 你的八维画像 · 专属相处提示 · 暗面提醒</p>
+          <p class="unlock-steps">👉怎么解锁（发作品换口令）：<br />1. 点下方「复制发布文案」，把带话题的文案发出去<br />2. 带上话题 #性格测试 #狗狗测试 #人格测试，发小红书或抖音都行<br />3. 搜「汪格小狗人格测试」找到我主页，把发布截图私信给 <b class="account-name" data-account="xhs"></b>（抖音发就私信 <b class="account-name" data-account="dy"></b>），我核对后回你口令<br />4. 回来在下方输入口令，即可看到你的专属档案 🐾</p>
+          <div class="unlock-btns">
+            <button class="btn btn-ghost" id="shareCopyBtn" type="button">📋复制发布文案（可直接发）</button>
+          </div>
+          <div class="code-row">
+            <input class="code-input" id="unlockCodeInput" type="text" placeholder="输入我发给你的解锁口令" aria-label="解锁口令" autocomplete="off" />
+            <button class="btn btn-pay" id="shareUnlockBtn" type="button">🔑 输入口令解锁</button>
+          </div>
+          <p class="unlock-honor">⚠基础测试结果全部免费；专属档案需要用发布截图换口令解锁，一个口令对一份发布作品 🐾</p>
+        </section>
+
+        <div class="result-actions">
+          <button class="btn btn-primary" id="shareBtn" type="button" aria-label="分享测试结果链接给朋友">📤发给朋友测一测</button>
+          <button class="btn btn-ghost" id="copyBtn" type="button" aria-label="复制适合社交平台的结果文案">✨复制社交平台文案</button>
+          <button class="btn btn-ghost" id="xhsBtn" type="button" aria-label="复制小红书风格文案">📕 小红书文案</button>
+          <button class="btn btn-ghost" id="douyinBtn" type="button" aria-label="复制能推流的抖音文案">🎬 抖音文案</button>
+          <button class="btn btn-ghost" id="retestBtn" type="button" aria-label="重新测试一遍">↻ 再测一次</button>
+          <button class="btn btn-ghost" id="historyResultBtn" type="button">🕘 测试记录</button>
+        </div>
+        <p class="friend-share-tip">💡 想和朋友一起玩？点「📤发给朋友测一测」会复制一段带结果链接的话，直接发给朋友，他点开就能看到你的结果、测自己的，还能看你俩合不合拍 🐾</p>
+
+      </div>
+    </section>
+
+    <!-- 16 犬种档案库：所有人格简介免费看；深度文案解锁后展示 -->
+    <section class="view" id="view-archive" aria-labelledby="archiveTitle">
+      <div class="archive-head">
+        <h2 id="archiveTitle">16 犬种完整档案库</h2>
+        <p>16种犬种基础简介全部免费浏览。<br />完整深度档案 + 专属解读：发作品截图换口令解锁。</p>
+        <p class="archive-lock-state" id="archiveLockState">当前状态：精简版（仅显示简介）</p>
+      </div>
+      <!-- 档案库就地解锁入口：未解锁时显示，点复制文案→小红书发布→回来点解锁 -->
+      <div class="archive-unlock-bar" id="archiveUnlockBar">
+        <p class="unlock-steps">想看 16 只狗的深度档案 + 结合你八维分数的专属解读？发作品换口令解锁 🐾<br />复制文案→带话题发小红书/抖音→搜「汪格小狗人格测试」进主页截图私信 <b class="account-name" data-account="xhs"></b>→拿口令回来输入</p>
+        <div class="unlock-btns">
+          <button class="btn btn-ghost" id="archiveCopyBtn" type="button">📋复制发布文案（可直接发）</button>
+        </div>
+        <div class="code-row">
+          <input class="code-input" id="archiveCodeInput" type="text" placeholder="输入我发给你的解锁口令" aria-label="解锁口令" autocomplete="off" />
+          <button class="btn btn-pay" id="archiveUnlockBtn" type="button">🔑 输入口令解锁</button>
+        </div>
+        <p class="unlock-honor">基础简介全部免费；深度档案需用发布截图换口令，一个口令对一份作品。</p>
+      </div>
+      <div class="archive-grid" id="archiveGrid"></div>
+      <div class="archive-foot">
+        <button class="btn btn-primary" id="archiveGoTestBtn" type="button">测测我是哪只狗</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>汪格测试 · 一份原创的小狗人格趣味测试</p>
+    <p>答题记录只保存在你的本机，分享链接会带上你的结果。</p>
+    <p class="copyright-line">© 2026 汪格测试 版权所有 · 题目／文案／插画／代码均为原创，未经许可请勿复制、改编或商用</p>
+    <!-- 免责声明 -->
+    <p class="disclaimer">本测试仅趣味娱乐，不属于专业心理测评，仅供娱乐参考。</p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- 自制 UI 弹窗：替换所有浏览器原生 confirm，保持视觉统一 -->
+  <div class="modal-mask hidden" id="uiModal" role="dialog" aria-modal="true" aria-labelledby="uiModalTitle">
+    <div class="modal-panel">
+      <h3 id="uiModalTitle"></h3>
+      <p id="uiModalMsg"></p>
+      <div class="modal-btns">
+        <button class="btn btn-ghost" id="uiModalCancel" type="button">取消</button>
+        <button class="btn btn-primary" id="uiModalOk" type="button">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 测试记录弹窗 -->
+  <div class="history-mask hidden" id="historyMask" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+    <div class="history-panel">
+      <h3 id="historyTitle">🕘 我的测试记录</h3>
+      <p class="history-sub">记录只保存在你自己的浏览器里，不会上传</p>
+      <div class="history-list" id="historyList"></div>
+      <div class="history-foot">
+        <button class="btn btn-ghost" id="historyClearBtn" type="button">清空记录</button>
+        <button class="btn btn-primary" id="historyCloseBtn" type="button">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SVG 插画预加载容器：隐藏，避免首次渲染闪烁 -->
+  <div id="svgPreload" class="svg-preload" aria-hidden="true"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
