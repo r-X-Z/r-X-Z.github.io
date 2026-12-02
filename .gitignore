@@ -2,6 +2,9 @@
 .workbuddy/
 .learnings/
 
+# 本地上线工具，不推送到线上
+一键上线.bat
+
 # 临时文件
 .tmp-*
 .verify*
