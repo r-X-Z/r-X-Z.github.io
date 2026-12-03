@@ -1551,7 +1551,7 @@ const state = {
   current: 0,
   answers: Array(QUESTIONS.length).fill(null),
   order: QUESTIONS.map((_, i) => i),
-  mode: "quick",  // quick 极速24 / medium 适量48 / full 详细72
+  mode: "quick",  // quick 极速24 / medium 适量48
   locked: false,
   lastResult: null,
   isFriend: false
@@ -1804,7 +1804,7 @@ function startQuiz(reset) {
     state.answers = Array(QUESTIONS.length).fill(null);
     state.order = null;
   }
-  // 每次新开测都按维度均衡随机抽（题量随档位：极速24 / 适量48 / 详细72）
+  // 每次新开测都按维度均衡随机抽（题量随档位：极速24 / 适量48）
   if (!state.order || state.order.length !== countOfMode(state.mode)) {
     state.order = drawQuestions(countOfMode(state.mode));
   }
@@ -2199,7 +2199,7 @@ function drawShareCard(res) {
       const top3 = DIMS.slice().sort((a, b) => res.scores[b.k] - res.scores[a.k]).slice(0, 3);
       ctx.fillStyle = "#A29490";
       ctx.font = '600 26px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
-      ctx.fillText("性格画像：" + top3.map(d => d.n + " " + res.scores[d.k]).join(" · "), W / 2, cardY + cardH - 90);
+      ctx.fillText("恋爱画像：" + top3.map(d => d.n + " " + res.scores[d.k]).join(" · "), W / 2, cardY + cardH - 90);
 
       // 底部水印
       ctx.fillStyle = "#A29490";
