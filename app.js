@@ -1247,286 +1247,202 @@ function hasAnswers() { return state.answers.some(a => a !== null); }
 function getType(id) { return TYPES.find(t => t.id === id) || TYPES[0]; }
 
 /* ============ 真实品种感 Q版插画：趴卧(默认)/盘坐sit两种姿态 ============ */
-function dogSVG(t, opts={}) {
-  const pose = opts.pose || "lie"; // lie=趴卧(原有姿势), sit=盘坐蹲坐
+function dogSVG(t) {
   const a = t.art || {};
   const b = t.body || BODY_EXTRA.golden;
   const id = t.id || "";
-  const coat = a.coat || "#d9a05b";
-  const ear  = a.ear || coat;
-  const accent = a.accent || "#df8b6b";
-  const patch = a.patch || "";
-  const style = a.style || "";
-  const feat  = a.feature || "";
-  const ink = "#3d322d";
-  const S = `stroke="${ink}" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round"`;
+  const coat = a.coat || "#d9a05b";     // 主毛色
+  const ear  = a.ear || coat;           // 耳朵 / 深色部位
+  const style = a.style || "";          // 耳型
+  const feat  = a.feature || "";        // 特征
+  const patch = a.patch || "";          // 面部花纹
+  const ink = "#4a372d";                // 柔和深棕五官色，避免死黑
+  const isCorgi = id === "corgi";       // 柯基重点强化：大耳/大屁股/极短腿
+  const chestFill = b.chest === "white" ? "#fffaf3"
+                  : b.chest === "cream" ? "#fff0d8"
+                  : b.chest === "tan"   ? "#cf9357" : "#fff4e4";
 
-  // 品种特征开关，贴近真实犬种结构
-  const breed = {
-    husky:       { muzzleLong:true, erectEar:true, mask:true, fluffy:true },
-    shiba:       { muzzleShort:true, erectEar:true, curlTail:true },
-    corgi:       { muzzleShort:true, erectEar:true, shortLeg:true, stubTail:true },
-    samoyed:     { muzzleMedium:true, erectEar:true, heavyFluff:true, plumeTail:true },
-    frenchie:    { muzzleBrachy:true, batEar:true, shortBody:true },
-    pug:         { muzzleBrachy:true, roundEye:true, curlTail:true },
-    golden:      { muzzleLong:true, floppyEar:true, featherCoat:true, flopTail:true },
-    labrador:    { muzzleLong:true, floppyEar:true, otterTail:true },
-    bichon:      { muzzleShort:true, roundHead:true, curlyCoat:true, curlTail:true },
-    bordercollie:{ muzzleLong:true, erectSemiEar:true, mask:true },
-    poodle:      { muzzleMedium:true, curlyCoat:true, topknot:true },
-    beagle:      { muzzleLong:true, floppyEarLong:true, upTail:true },
-    akita:       { muzzleMedium:true, erectEar:true, curlTail:true, heavyBone:true },
-    sheltie:     { muzzleLong:true, erectSemiEar:true, longFeather:true },
-    doberman:    { muzzleLong:true, erectEarCropped:true, sleekBody:true, dockTail:true },
-    shih_tzu:    { muzzleBrachy:true, floppyEarLong:true, longSilky:true, plumeTail:true }
-  }[id] || {};
+  /* 萨摩耶按清单补一抹微笑小舌头（数据层 feature 仍是 fluff，不改数据） */
+  const smileTongue = feat === "tongue" || id === "samoyed";
 
-  // -------------------------- 姿态分支：lie趴卧（原版姿势） / sit盘坐 --------------------------
-  let bodyGroup, legGroup, tailGroup, headGroup;
-  if(pose === "lie"){
-    // ========== 趴卧姿态（兼容旧版全部布局，viewBox保持264 140不变！！！分享图canvas完全不受影响 ==========
-    bodyGroup = buildLieBody(breed, coat, patch, ink, S, b);
-    legGroup  = buildLieLegs(breed, coat, ink, S);
-    tailGroup = buildLieTail(breed, coat, ear, accent, ink, S, b);
-  }else{
-    // ========== 盘坐蹲坐姿态，同样 viewBox 264 140 ==========
-    bodyGroup = buildSitBody(breed, coat, patch, ink, S);
-    legGroup  = buildSitLegs(breed, coat, ink, S);
-    tailGroup = buildSitTail(breed, coat, ear, accent, ink, S, b);
+  /* 头部：柯基头身比更大；法斗更扁更宽；其余圆滚滚。全部圆角椭圆 */
+  const headRx = isCorgi ? 62 : (id === "frenchie" ? 61 : 57);
+  const headRy = isCorgi ? 54 : (id === "frenchie" ? 44 : 50);
+
+  /* 蓬松绒毛：卷毛 / 长毛 / fluff 犬种，用圆形叠出棉花糖质感 */
+  const fluffy = style === "curly" || style === "long" || feat === "fluff" || feat === "mane";
+  let headFluff = "";
+  if (fluffy) {
+    const n = style === "curly" ? 20 : 15;
+    const rr = style === "curly" ? 15 : 13;
+    let s = "";
+    for (let i = 0; i < n; i++) {
+      const ang = (Math.PI * 2 * i) / n;
+      const cx = (100 + Math.cos(ang) * 52).toFixed(1);
+      const cy = (84 + Math.sin(ang) * 46).toFixed(1);
+      s += `<circle cx="${cx}" cy="${cy}" r="${rr}" fill="${coat}"/>`;
+    }
+    headFluff = s;
   }
 
-  // 头部组件（头、耳朵、口鼻、眼睛鼻子，按真实犬种参数）
-  headGroup = buildRealisticHead(breed, coat, ear, accent, ink, S);
+  /* 耳朵：全部用圆角曲线或椭圆，杜绝硬尖角。柯基为超大圆角三角立耳 */
+  let ears = "";
+  if (isCorgi) {
+    // 柯基招牌：超大直立三角耳，尖角用 Q 曲线收圆
+    ears = `<path d="M56 60 Q50 14 64 12 Q80 12 88 52 Z" fill="${ear}"/><path d="M144 60 Q150 14 136 12 Q120 12 112 52 Z" fill="${ear}"/>`;
+  } else if (style === "bat") {                       // 法斗巨大蝙蝠耳：更宽更立，尖角用 Q 收圆
+    ears = `<path d="M62 72 Q20 26 44 12 Q78 12 86 60 Q74 40 62 72 Z" fill="${ear}"/><path d="M138 72 Q180 26 156 12 Q122 12 114 60 Q126 40 138 72 Z" fill="${ear}"/>`;
+  } else if (style === "flat") {                      // 巴哥小垂耳
+    ears = `<ellipse cx="52" cy="74" rx="17" ry="25" fill="${ear}" transform="rotate(-18 52 74)"/><ellipse cx="148" cy="74" rx="17" ry="25" fill="${ear}" transform="rotate(18 148 74)"/>`;
+  } else if (style === "flop") {                      // 垂耳：金毛 / 拉拉 / 比格
+    const long = id === "beagle", isLab = id === "labrador";
+    // 拉拉耳朵更短更贴脸，金毛与比格是长垂耳
+    const ry = long ? 52 : (isLab ? 33 : 48), cy = long ? 100 : (isLab ? 86 : 98);
+    const rx = isLab ? 16 : 19;
+    ears = `<ellipse cx="46" cy="${cy}" rx="${rx}" ry="${ry}" fill="${ear}" transform="rotate(-8 46 ${cy})"/><ellipse cx="154" cy="${cy}" rx="${rx}" ry="${ry}" fill="${ear}" transform="rotate(8 154 ${cy})"/>`;
+  } else if (style === "semi") {                      // 边牧半立耳：耳尖前折、根部宽，圆角收边
+    ears = `<path d="M56 70 Q34 42 52 30 Q70 22 78 44 Q84 58 84 68 Z" fill="${ear}"/><path d="M144 70 Q166 42 148 30 Q130 22 122 44 Q116 58 116 68 Z" fill="${ear}"/>`;
+  } else if (style === "curly") {                     // 比熊 / 贵宾卷毛耳
+    ears = `<circle cx="52" cy="66" r="23" fill="${ear}"/><circle cx="47" cy="46" r="16" fill="${ear}"/><circle cx="148" cy="66" r="23" fill="${ear}"/><circle cx="153" cy="46" r="16" fill="${ear}"/>`;
+  } else if (style === "long") {                      // 喜乐蒂 / 西施长毛耳
+    ears = `<ellipse cx="48" cy="98" rx="18" ry="46" fill="${ear}" transform="rotate(-6 48 98)"/><ellipse cx="152" cy="98" rx="18" ry="46" fill="${ear}" transform="rotate(6 152 98)"/>`;
+  } else {                                            // 立耳：哈士奇 / 柴犬 / 萨摩耶 / 秋田 / 杜宾
+    ears = `<path d="M62 66 Q50 22 68 22 Q86 34 84 64 Z" fill="${ear}"/><path d="M138 66 Q150 22 132 22 Q114 34 116 64 Z" fill="${ear}"/>`;
+  }
 
-  return `<svg viewBox="0 0 264 140" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${t.name} ${pose==='sit'?'盘坐':'趴卧'}插画">
-    ${tailGroup}
-    ${legGroup}
-    ${bodyGroup}
-    ${headGroup}
+  /* 鬃毛：喜乐蒂飘逸长毛 */
+  const mane = feat === "mane"
+    ? `<circle cx="58" cy="66" r="27" fill="${coat}"/><circle cx="142" cy="66" r="27" fill="${coat}"/><circle cx="100" cy="46" r="30" fill="${coat}"/>`
+    : "";
+
+  /* 头顶丸子头：贵宾原样；西施（长毛）加大丸子头 + 发圈，更像宫廷头饰 */
+  const topknot = feat === "topknot"
+    ? (id === "shih_tzu"
+      ? `<circle cx="100" cy="34" r="24" fill="${ear}"/><circle cx="100" cy="15" r="17" fill="${ear}"/><circle cx="82" cy="26" r="13" fill="${ear}"/><circle cx="118" cy="26" r="13" fill="${ear}"/><ellipse cx="100" cy="38" rx="25" ry="7" fill="${coat}" opacity=".85"/><circle cx="100" cy="14" r="7" fill="#f3a6a0" opacity=".75"/>`
+      : `<circle cx="100" cy="38" r="21" fill="${ear}"/><circle cx="100" cy="22" r="14" fill="${ear}"/><circle cx="86" cy="30" r="11" fill="${ear}"/><circle cx="114" cy="30" r="11" fill="${ear}"/>`)
+    : "";
+
+  /* 额头 / 脸颊花纹 */
+  let facePatch = "";
+  if (patch === "white") {
+    facePatch = `<path d="M100 38 Q89 62 91 88 Q100 97 109 88 Q111 62 100 38 Z" fill="#fff" opacity=".9"/>`;
+  } else if (patch === "cream") {
+    facePatch = `<ellipse cx="70" cy="104" rx="18" ry="14" fill="#fff2dd" opacity=".85"/><ellipse cx="130" cy="104" rx="18" ry="14" fill="#fff2dd" opacity=".85"/>`;
+  }
+
+  /* 脸颊长毛：金毛 / 秋田 */
+  const faceLongHair = (id === "golden" || id === "akita")
+    ? `<ellipse cx="58" cy="104" rx="13" ry="20" fill="${coat}" transform="rotate(-16 58 104)"/><ellipse cx="142" cy="104" rx="13" ry="20" fill="${coat}" transform="rotate(16 142 104)"/>`
+    : "";
+
+  /* 口鼻浅色区（巴哥为深色口套） */
+  const muzzle = `<ellipse cx="100" cy="107" rx="27" ry="19" fill="${patch === "dark" ? "#5c4636" : "#fff6ea"}" opacity=".96"/>`;
+
+  /* 皱纹：法斗浅褶；巴哥（委屈脸）眉间 + 脸颊褶皱更明显，强化辨识度 */
+  const wrinkle = id === "pug"
+    ? `<path d="M78 66 Q100 58 122 66 M82 74 Q100 68 118 74 M64 92 Q74 88 82 92 M118 92 Q126 88 136 92" stroke="#a98f7c" stroke-width="3" fill="none" stroke-linecap="round" opacity=".72"/>`
+    : feat === "wrinkle"
+    ? `<path d="M80 68 Q100 62 120 68 M84 77 Q100 72 116 77" stroke="#b9a18f" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".55"/>`
+    : "";
+
+  /* 尾巴：圆头笔画。柯基为短小 nub 断尾 */
+  let tail = "";
+  if (isCorgi) {
+    tail = `<circle cx="146" cy="148" r="7" fill="${coat}"/>`;
+  } else if (b.tail === "curl") {
+    tail = `<path d="M136 148 Q172 144 168 116 Q164 104 152 112" stroke="${coat}" stroke-width="15" fill="none" stroke-linecap="round"/>`;
+  } else if (b.tail === "plume") {
+    tail = `<path d="M138 150 Q172 144 174 112" stroke="${coat}" stroke-width="17" fill="none" stroke-linecap="round"/><circle cx="174" cy="108" r="16" fill="${ear}"/>`;
+  } else if (b.tail === "flop") {
+    tail = `<path d="M140 156 Q176 162 178 146" stroke="${coat}" stroke-width="14" fill="none" stroke-linecap="round"/>`;
+  } else if (b.tail === "otter") {
+    tail = `<ellipse cx="166" cy="146" rx="12" ry="18" fill="${coat}" transform="rotate(22 166 146)"/>`;
+  } else if (b.tail === "pom") {
+    tail = `<circle cx="166" cy="132" r="16" fill="${ear}"/>`;
+  } else if (b.tail === "up") {
+    tail = `<path d="M138 150 Q158 132 156 108" stroke="${coat}" stroke-width="13" fill="none" stroke-linecap="round"/>`;
+  } else if (b.tail === "dock") {
+    tail = `<circle cx="142" cy="150" r="8" fill="${coat}"/>`;
+  } else {
+    tail = `<circle cx="140" cy="146" r="9" fill="${coat}"/>`;
+  }
+
+  /* 身体：柯基宽大圆滚滚（大屁股），杜宾修长挺拔（更窄更高），其余圆滚滚 */
+  const isDoberman = id === "doberman";
+  const bodyRx = isCorgi ? b.bw * 1.02 : (isDoberman ? b.bw * 0.74 : b.bw * 0.92);
+  const bodyRy = isCorgi ? b.bh * 1.08 : (isDoberman ? b.bh * 1.2 : b.bh * 0.86);
+  const bodyCy = isCorgi ? 148 : (isDoberman ? 147 : 150);
+  const body = `<ellipse cx="100" cy="${bodyCy}" rx="${bodyRx.toFixed(1)}" ry="${bodyRy.toFixed(1)}" fill="${coat}"/><ellipse cx="100" cy="${(bodyCy + 6).toFixed(1)}" rx="${(bodyRx * 0.6).toFixed(1)}" ry="${(bodyRy * 0.6).toFixed(1)}" fill="${chestFill}" opacity=".95"/>`;
+
+  /* 柯基大屁股：身体两侧加更大的圆润臀瓣，强化圆滚滚蜜桃臀轮廓（细节强化） */
+  const corgiHaunch = isCorgi
+    ? `<circle cx="${(100 - bodyRx * 0.66).toFixed(1)}" cy="159" r="18" fill="${coat}"/><circle cx="${(100 + bodyRx * 0.66).toFixed(1)}" cy="159" r="18" fill="${coat}"/><ellipse cx="100" cy="163" rx="${(bodyRx * 0.72).toFixed(1)}" ry="16" fill="${coat}"/>`
+    : "";
+
+  /* 身体绒毛：卷毛犬全身蓬松 */
+  let bodyFluff = "";
+  if (fluffy) {
+    let s = "";
+    for (let i = 0; i < 12; i++) {
+      const ang = (Math.PI * 2 * i) / 12;
+      const cx = (100 + Math.cos(ang) * bodyRx * 0.92).toFixed(1);
+      const cy = (150 + Math.sin(ang) * bodyRy * 0.9).toFixed(1);
+      s += `<circle cx="${cx}" cy="${cy}" r="10" fill="${coat}"/>`;
+    }
+    bodyFluff = s;
+  }
+
+  /* 四肢：短粗圆角胶囊 + 圆脚掌。柯基腿进一步缩短，只露出小短脚 */
+  const legLen = isCorgi ? 7 : Math.round(6 + b.legs * 0.5);
+  const legY = isCorgi ? 174 : 164;
+  const spread = bodyRx * (isCorgi ? 0.5 : 0.55);
+  const legs = `
+    <rect x="${(100 - spread - 8).toFixed(1)}" y="${legY}" width="16" height="${legLen}" rx="7" fill="${coat}"/>
+    <rect x="${(100 + spread - 8).toFixed(1)}" y="${legY}" width="16" height="${legLen}" rx="7" fill="${coat}"/>
+    <ellipse cx="${(100 - spread).toFixed(1)}" cy="${legY + legLen}" rx="10" ry="6" fill="${ear}"/>
+    <ellipse cx="${(100 + spread).toFixed(1)}" cy="${legY + legLen}" rx="10" ry="6" fill="${ear}"/>`;
+
+  /* 嘴巴：柔和曲线 + 舌头 */
+  let mouth = `<path d="M100 112 Q100 120 92 119 M100 112 Q100 120 108 119" stroke="${ink}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  if (smileTongue) {
+    mouth = `<path d="M90 114 Q100 124 110 114" stroke="${ink}" stroke-width="2.4" fill="none" stroke-linecap="round"/><ellipse cx="100" cy="123" rx="7" ry="8" fill="#f38b93"/><path d="M100 122 L100 127" stroke="#d96b78" stroke-width="1.2" stroke-linecap="round"/>`;
+  } else if (feat === "smug") {
+    mouth = `<path d="M90 118 Q100 126 112 116" stroke="${ink}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  }
+
+  /* 委屈神态（巴哥）：眉毛微垂 + 圆圆大眼睛 */
+  const brow = id === "pug"
+    ? `<path d="M68 70 Q77 65 86 71 M114 71 Q123 65 132 70" stroke="${ink}" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".8"/>`
+    : "";
+
+  return `<svg viewBox="8 8 184 184" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${t.name} Q版全身插画">
+    ${tail}
+    ${legs}
+    ${body}
+    ${corgiHaunch}
+    ${bodyFluff}
+    ${mane}
+    ${ears}
+    ${headFluff}
+    <ellipse cx="100" cy="84" rx="${headRx}" ry="${headRy}" fill="${coat}"/>
+    ${faceLongHair}
+    ${facePatch}
+    ${muzzle}
+    ${wrinkle}
+    ${topknot}
+    <ellipse cx="59" cy="101" rx="11.5" ry="6.5" fill="#f7a9ac" opacity=".5"/>
+    <ellipse cx="141" cy="101" rx="11.5" ry="6.5" fill="#f7a9ac" opacity=".5"/>
+    ${brow}
+    <ellipse cx="76" cy="82" rx="10" ry="11.5" fill="${ink}"/>
+    <ellipse cx="124" cy="82" rx="10" ry="11.5" fill="${ink}"/>
+    <circle cx="79" cy="78" r="3.6" fill="#fff"/><circle cx="127" cy="78" r="3.6" fill="#fff"/>
+    <circle cx="73" cy="86" r="1.7" fill="#fff" opacity=".9"/><circle cx="121" cy="86" r="1.7" fill="#fff" opacity=".9"/>
+    <ellipse cx="100" cy="103" rx="8" ry="6" fill="${ink}"/>
+    <circle cx="97" cy="101" r="2" fill="#fff" opacity=".5"/>
+    ${mouth}
   </svg>`;
 }
 
-/* ---------------------- 内部工具子函数：趴卧身体 ---------------------- */
-/* 趴卧身体：圆胖紧凑（长宽比约1.4:1，不再是2:1的长条老鼠） */
-function buildLieBody(breed, coat, patch, ink, S, b){
-  /* 基准圆胖身体，中心往左收，尾巴留位置 */
-  let cx=142, cy=86, rx=52, ry=42;
-  if(breed.shortLeg)            { cx=141; cy=90; rx=56; ry=38; } // 柯基：矮胖
-  else if(breed.sleekBody)      { cx=144; cy=82; rx=46; ry=36; } // 杜宾：略修长但仍紧凑
-  else if(breed.heavyBone)      { cx=141; cy=84; rx=57; ry=45; } // 秋田：厚重
-  else if(breed.shortBody)      { cx=139; cy=90; rx=50; ry=42; } // 法斗：粗短圆壮
-  else if(breed.roundHead)      { cx=139; cy=88; rx=49; ry=40; } // 比熊：小巧圆
-  else if(breed.curlyCoat)      { cx=140; cy=87; rx=50; ry=40; } // 贵宾：小巧匀称
-  else if(breed.longSilky)      { cx=139; cy=89; rx=49; ry=39; } // 西施：小巧
-  else if(breed.roundEye)       { cx=140; cy=89; rx=51; ry=42; } // 巴哥：圆胖
-  else if(breed.heavyFluff)     { cx=143; cy=84; rx=54; ry=46; } // 萨摩耶：蓬松圆润
-  else if(breed.featherCoat||breed.otterTail) { cx=143; cy=85; rx=54; ry=44; } // 金毛/拉拉：结实圆润
-  else if(breed.floppyEarLong)  { cx=142; cy=87; rx=51; ry=41; } // 比格/喜乐蒂：中等
-  let parts = [`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${coat}" ${S}/>`];
-  if(patch === "white" || patch === "cream"){
-    parts.push(`<ellipse cx="${cx-22}" cy="${cy+12}" rx="24" ry="16" fill="#fff8ef" opacity="0.86"/>`);
-  }
-  /* 长毛蓬松边缘：圆群 + 平滑描边轮廓 */
-  if(breed.fluffy || breed.heavyFluff || breed.longFeather){
-    for(let i=0;i<12;i++){
-      const ang = (Math.PI*2*i)/12;
-      const px = cx + Math.cos(ang)*(rx-6);
-      const py = cy + Math.sin(ang)*(ry-5);
-      parts.push(`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="9" fill="${coat}"/>`);
-    }
-    parts.push(`<ellipse cx="${cx}" cy="${cy}" rx="${(rx+3).toFixed(1)}" ry="${(ry+3).toFixed(1)}" fill="none" ${S}/>`);
-  }
-  return parts.join("");
-}
-
-/* 趴卧四肢：爪子往身体下方收拢，不再分散在长身体两端 */
-function buildLieLegs(breed, coat, ink, S){
-  const pawFill = breed.sleekBody ? "#f5efe4" : coat;
-  const paw = (x,y,r)=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="9" fill="${pawFill}" ${S}/><path d="M${x-4} ${y+2}v4 M${x+4} ${y+2}v4" stroke="${ink}" stroke-width="1.8" stroke-linecap="round"/>`;
-  return paw(108,120,13)+paw(138,123,12)+paw(172,120,13)+paw(196,122,12);
-}
-
-/* 趴卧尾巴：从圆胖身体右缘(x≈194)长出，不再飘在远处 */
-function buildLieTail(breed, coat, ear, accent, ink, S, b){
-  if(breed.stubTail || breed.dockTail){
-    return `<circle cx="196" cy="68" r="11" fill="${coat}" ${S}/>`;
-  }else if(breed.curlTail){
-    const d="M188 78 Q212 72 214 48 Q216 32 230 38 Q240 46 232 60";
-    return `<path d="${d}" fill="none" stroke="${ink}" stroke-width="18" stroke-linecap="round"/>
-            <path d="${d}" fill="none" stroke="${coat}" stroke-width="11" stroke-linecap="round"/>`;
-  }else if(breed.plumeTail){
-    return `<path d="M186 76 Q214 68 222 40 Q226 24 236 32 Q244 42 230 60 Q218 80 194 82 Z" fill="${ear}" ${S}/>`;
-  }else if(breed.otterTail){
-    return `<ellipse cx="200" cy="70" rx="12" ry="19" fill="${coat}" ${S} transform="rotate(25 200 70)"/>`;
-  }else if(breed.upTail){
-    const d="M188 78 Q210 66 210 40";
-    return `<path d="${d}" fill="none" stroke="${ink}" stroke-width="17" stroke-linecap="round"/>
-            <path d="${d}" fill="none" stroke="${coat}" stroke-width="10" stroke-linecap="round"/>`;
-  }else{
-    const d="M188 82 Q212 88 216 104";
-    return `<path d="${d}" fill="none" stroke="${ink}" stroke-width="17" stroke-linecap="round"/>
-            <path d="${d}" fill="none" stroke="${coat}" stroke-width="10" stroke-linecap="round"/>`;
-  }
-}
-
-/* 盘坐身体：圆胖直立，不再宽扁 */
-function buildSitBody(breed, coat, patch, ink, S){
-  let cx=136, cy=88, rx=52, ry=46;
-  if(breed.shortLeg)       { rx=56; ry=48; }
-  else if(breed.sleekBody) { rx=46; ry=42; }
-  else if(breed.heavyBone) { rx=57; ry=50; }
-  else if(breed.shortBody) { rx=50; ry=45; }
-  else if(breed.roundHead||breed.curlyCoat||breed.longSilky) { rx=49; ry=44; }
-  else if(breed.heavyFluff){ rx=54; ry=49; }
-  let parts = [`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${coat}" ${S}/>`];
-  if(patch==="white"||patch==="cream"){
-    parts.push(`<ellipse cx="${cx-22}" cy="${cy+14}" rx="24" ry="18" fill="#fff8ef" opacity="0.86"/>`);
-  }
-  if(breed.fluffy||breed.heavyFluff||breed.longFeather){
-    for(let i=0;i<12;i++){
-      const ang=(Math.PI*2*i)/12;
-      const px=cx+Math.cos(ang)*(rx-6);
-      const py=cy+Math.sin(ang)*(ry-5);
-      parts.push(`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="9" fill="${coat}"/>`);
-    }
-    parts.push(`<ellipse cx="${cx}" cy="${cy}" rx="${(rx+3).toFixed(1)}" ry="${(ry+3).toFixed(1)}" fill="none" ${S}/>`);
-  }
-  return parts.join("");
-}
-
-function buildSitLegs(breed, coat, ink, S){
-  const pawFill = breed.sleekBody ? "#f5efe4" : coat;
-  const paw=(x,y,r)=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="10" fill="${pawFill}" ${S}/>`;
-  /* 盘坐收拢四肢 */
-  return paw(102,116,14)+paw(132,119,13)+paw(164,116,14)+paw(190,118,13);
-}
-
-function buildSitTail(breed, coat, ear, accent, ink, S, b){
-  if(breed.stubTail||breed.dockTail){
-    return `<circle cx="190" cy="62" r="11" fill="${coat}" ${S}/>`;
-  }else if(breed.curlTail){
-    const d="M182 68 Q206 60 210 38 Q214 22 228 28 Q238 36 230 50";
-    return `<path d="${d}" fill="none" stroke="${ink}" stroke-width="17" stroke-linecap="round"/>
-            <path d="${d}" fill="none" stroke="${coat}" stroke-width="10" stroke-linecap="round"/>`;
-  }else if(breed.plumeTail){
-    return `<path d="M180 66 Q208 58 216 32 Q220 18 230 26 Q238 36 226 52 Q214 70 188 74 Z" fill="${ear}" ${S}/>`;
-  }else{
-    return `<path d="M182 70 Q204 78 208 94" fill="none" stroke="${ink}" stroke-width="16" stroke-linecap="round"/>
-            <path d="M182 70 Q204 78 208 94" fill="none" stroke="${coat}" stroke-width="9" stroke-linecap="round"/>`;
-  }
-}
-/* ---------------------- 【重点】真实犬种头部生成（口鼻、耳朵、面部花纹、五官） ---------------------- */
-function buildRealisticHead(breed, coat, ear, accent, ink, S){
-  /* 按犬种分头型：真狗不是统一圆脸——楔形(哈士奇/杜宾)、方头宽吻(金毛/拉拉)、
-     圆头短吻(比熊/贵宾)、扁脸(法斗/巴哥/西施)。整块头型用 path 画，吻部融进轮廓。 */
-  let shape;
-  if (breed.muzzleBrachy) shape = "flat";
-  else if (breed.curlyCoat || breed.roundHead) shape = "round";
-  else if (breed.erectEarCropped) shape = "wedge";
-  else if (breed.muzzleLong && (breed.floppyEar || breed.floppyEarLong)) shape = "square";
-  else if (breed.muzzleLong) shape = "wedge";
-  else shape = "wedge";
-
-  const headPath = {
-    wedge:  "M48 36 Q58 16 78 20 Q102 24 107 48 Q111 70 92 83 Q74 92 52 82 L25 74 Q20 68 27 62 Q33 57 40 61 Q37 46 48 36 Z",
-    square: "M46 34 Q60 16 80 20 Q104 24 107 48 Q111 72 92 85 Q70 92 46 84 L29 80 Q22 74 27 66 L32 59 Q36 44 46 34 Z",
-    round:  "M46 32 Q68 12 88 26 Q107 36 107 60 Q107 85 82 91 Q55 95 39 80 Q25 66 36 47 Q38 38 46 32 Z",
-    flat:   "M42 32 Q66 12 88 26 Q109 38 105 64 Q101 87 76 91 Q47 95 35 78 Q24 63 34 45 Q36 36 42 32 Z"
-  }[shape];
-
-  let headParts=[];
-
-  /* 耳朵：按犬种画在头后面 */
-  let earNodes="";
-  if(breed.batEar){
-    earNodes += `<path d="M32 50 Q16 10 42 8 Q64 16 62 44 Z" fill="${ear}" ${S}/><path d="M112 50 Q128 10 102 8 Q80 16 82 44 Z" fill="${ear}" ${S}/>`;
-  }else if(breed.erectEar){
-    earNodes += `<path d="M40 42 Q30 6 50 10 Q66 22 62 40 Z" fill="${ear}" ${S}/><path d="M104 42 Q114 6 94 10 Q78 22 82 40 Z" fill="${ear}" ${S}/>`;
-  }else if(breed.erectEarCropped){
-    earNodes += `<path d="M44 42 Q40 4 54 10 Q64 22 62 40 Z" fill="${ear}" ${S}/><path d="M100 42 Q104 4 90 10 Q80 22 82 40 Z" fill="${ear}" ${S}/>`;
-  }else if(breed.erectSemiEar){
-    earNodes += `<path d="M42 44 Q36 14 50 16 Q64 26 62 42 Z" fill="${ear}" ${S}/><path d="M102 44 Q108 14 94 16 Q80 26 82 42 Z" fill="${ear}" ${S}/>`;
-  }else if(breed.floppyEar || breed.floppyEarLong){
-    const ry = breed.floppyEarLong ? 38 : 32;
-    earNodes += `<ellipse cx="28" cy="76" rx="15" ry="${ry}" fill="${ear}" ${S} transform="rotate(-12 28 76)"/><ellipse cx="116" cy="76" rx="15" ry="${ry}" fill="${ear}" ${S} transform="rotate(12 116 76)"/>`;
-  }else if(breed.curlyCoat){
-    earNodes += `<circle cx="38" cy="40" r="18" fill="${ear}" ${S}/><circle cx="106" cy="40" r="18" fill="${ear}" ${S}/>`;
-  }
-  headParts.push(earNodes);
-  if(breed.erectEar||breed.batEar||breed.erectSemiEar||breed.erectEarCropped){
-    headParts.push(`<path d="M42 38 Q38 18 50 20 Q58 28 56 38 Z" fill="#f6c9cc" opacity=".9"/><path d="M102 38 Q106 18 94 20 Q86 28 88 38 Z" fill="#f6c9cc" opacity=".9"/>`);
-  }
-
-  /* 头颅：真实犬种头型（不再统一圆椭圆） */
-  const isDark = breed.sleekBody || (breed.mask && !breed.fluffy); // 杜宾/边牧
-  const headFill = isDark ? "#4a3b33" : coat; // 黑狗提亮为深棕黑，不像黑猫
-  headParts.push(`<path d="${headPath}" fill="${headFill}" ${S}/>`);
-  /* 杜宾棕眉点 + 边牧白围脖，增加辨识度 */
-  if(breed.sleekBody){
-    headParts.push(`<ellipse cx="56" cy="50" rx="3.6" ry="3" fill="#b8875a" opacity=".9"/>`);
-  }
-
-  /* 品种面部花纹 */
-  let faceMark="";
-  if(breed.mask && !breed.fluffy){
-    /* 边牧白围脖 */
-    faceMark += `<path d="M84 70 Q96 74 108 70 Q110 82 100 88 Q88 90 82 82 Z" fill="#fff8f0" opacity=".9"/>`;
-  }
-  if(breed.mask){
-    /* 哈士奇/边牧：不对称面罩 + 白眉 */
-    faceMark += `<path d="M62 30 Q56 48 60 66 Q64 72 68 64 Q70 46 66 28 Z" fill="#fff8f0" opacity=".92"/>`;
-    faceMark += `<path d="M40 46 Q48 40 56 44 L54 50 Q46 47 40 52 Z" fill="#fff8f0" opacity=".9"/>`;
-  }
-  if(breed.muzzleShort && !breed.muzzleBrachy){
-    faceMark += `<path d="M28 68 Q38 62 48 68 Q44 78 32 76 Z" fill="#fff8ef" opacity=".85"/>`;
-  }
-  if(breed.muzzleBrachy){
-    faceMark += `<ellipse cx="52" cy="72" rx="20" ry="15" fill="#6b5544" opacity=".88"/>`;
-  }
-  headParts.push(faceMark);
-
-  /* 眼睛：楔形/方头靠前，圆头/扁脸居中；真狗眼睛偏小、杏形 */
-  const eyeCfg = shape==="wedge"  ? {l:56,r:86,y:58,rx:5.0,ry:6.0}
-               : shape==="square" ? {l:56,r:88,y:57,rx:5.2,ry:6.2}
-               : shape==="round"  ? {l:52,r:88,y:59,rx:5.4,ry:6.6}
-               :                    {l:50,r:86,y:60,rx:5.6,ry:6.8};
-  let eyes = `<ellipse cx="${eyeCfg.l}" cy="${eyeCfg.y}" rx="${eyeCfg.rx}" ry="${eyeCfg.ry}" fill="${ink}"/>
-              <ellipse cx="${eyeCfg.r}" cy="${eyeCfg.y}" rx="${eyeCfg.rx}" ry="${eyeCfg.ry}" fill="${ink}"/>
-              <circle cx="${eyeCfg.l+2}" cy="${eyeCfg.y-2}" r="1.6" fill="#fff"/>
-              <circle cx="${eyeCfg.r+2}" cy="${eyeCfg.y-2}" r="1.6" fill="#fff"/>`;
-  if(breed.muzzleBrachy){
-    eyes += `<path d="M42 50 Q50 46 58 50 M78 50 Q86 46 94 50" fill="none" stroke="${ink}" stroke-width="2" opacity=".65"/>`;
-  }
-  /* 哈士奇蓝眼 */
-  if(breed.mask && !breed.floppyEar){
-    eyes = eyes.replace(/fill="\$?\{?ink\}?"/g,'fill="#5aa9d6"');
-  }
-  headParts.push(eyes);
-
-  /* 鼻子：落在吻端，扁脸犬宽鼻 */
-  const noseCfg = shape==="wedge"  ? {x:37,y:70,rx:8,ry:6}
-                : shape==="square" ? {x:39,y:72,rx:9,ry:6.5}
-                : shape==="round"  ? {x:40,y:76,rx:9,ry:7}
-                :                    {x:46,y:76,rx:11,ry:8};
-  const noseColor = shape==="flat" ? "#4a3b32" : "#332c28";
-  const nose = `<ellipse cx="${noseCfg.x}" cy="${noseCfg.y}" rx="${noseCfg.rx}" ry="${noseCfg.ry}" fill="${noseColor}" ${S}/>`;
-  headParts.push(nose);
-
-  /* 嘴：从鼻下画短竖线 + 左右嘴角，真狗嘴短不夸张 */
-  const nx=noseCfg.x, ny=noseCfg.y;
-  const mouth = `<path d="M${nx} ${ny+5} L${nx} ${ny+9} M${nx} ${ny+9} Q${nx-5} ${ny+11} ${nx-7} ${ny+8} M${nx} ${ny+9} Q${nx+5} ${ny+11} ${nx+7} ${ny+8}" fill="none" stroke="${ink}" stroke-width="2.1" stroke-linecap="round"/>`;
-  headParts.push(mouth);
-
-  /* 腮红 */
-  headParts.push(`<ellipse cx="${eyeCfg.l-9}" cy="${eyeCfg.y+10}" rx="5.5" ry="3.8" fill="#f7a9ac" opacity=".22"/><ellipse cx="${eyeCfg.r+9}" cy="${eyeCfg.y+10}" rx="5.5" ry="3.8" fill="#f7a9ac" opacity=".22"/>`);
-
-  /* 项圈：贴合脖子位置（头型改小后不能再用旧的94高度，否则悬空成横杆） */
-  const cy2 = (shape==="wedge"||shape==="square") ? 82 : 90;
-  const collar = `<path d="M84 ${cy2} Q98 ${cy2+8} 108 ${cy2-4}" fill="none" stroke="${ink}" stroke-width="9" stroke-linecap="round"/><path d="M84 ${cy2} Q98 ${cy2+8} 108 ${cy2-4}" fill="none" stroke="${accent}" stroke-width="5.5" stroke-linecap="round"/><circle cx="98" cy="${cy2+8}" r="4.2" fill="#f5cf72" ${S}/>`;
-  headParts.push(collar);
-
-  return headParts.join("");
-}
 /* ============ 轻量统计（可关闭） ============
    默认只在本机记录关键事件到 localStorage，不向任何第三方发请求；
    如需上报到自己的统计端点，把 ANALYTICS_ENDPOINT 填上即可（GET/POST 均可）。
@@ -2070,25 +1986,25 @@ function drawShareCard(res) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
-      // 侧身趴卧插画是横版 264:140，按原比例绘制避免压扁
-      const artW = 460, artH = Math.round(artW * 140 / 264);
-      const ax = (W - artW) / 2, ay = cardY + 60;
-      ctx.drawImage(img, ax, ay, artW, artH);
+      // 正面全身插画是正方形，按正方形绘制
+      const artSize = 380;
+      const ax = (W - artSize) / 2, ay = cardY + 70;
+      ctx.drawImage(img, ax, ay, artSize, artSize);
       URL.revokeObjectURL(url);
 
-      // 犬种名 + 副标（按横版高度排布）
+      // 犬种名 + 副标
       ctx.fillStyle = "#463A36";
       ctx.font = '900 64px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
-      ctx.fillText(t.name, W / 2, ay + artH + 86);
+      ctx.fillText(t.name, W / 2, ay + artSize + 96);
       ctx.fillStyle = "#E5643F";
       ctx.font = '700 34px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
-      ctx.fillText(t.sub + " · 契合度 " + res.match + "%", W / 2, ay + artH + 138);
+      ctx.fillText(t.sub + " · 契合度 " + res.match + "%", W / 2, ay + artSize + 150);
 
       // 社交短句（标语）
       const slogan = t.socialSlogan || t.tagline;
       ctx.fillStyle = "#6D5F5B";
       ctx.font = '600 30px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
-      wrapText(ctx, slogan, W / 2, ay + artH + 200, cardW - 120, 42);
+      wrapText(ctx, slogan, W / 2, ay + artSize + 216, cardW - 120, 42);
 
       // 八维 TOP3
       const top3 = DIMS.slice().sort((a, b) => res.scores[b.k] - res.scores[a.k]).slice(0, 3);
