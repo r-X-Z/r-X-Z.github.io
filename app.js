@@ -1663,6 +1663,47 @@ const PROTOTYPES = [
   [78, 42, 26, 46, 45, 38, 70, 86]
 ];
 
+/* 为什么是你 × 这只狗：按实测八维与该犬种原型的吻合度，现算匹配理由。
+   hi=「你高+原型也高」的加分维度，lo=「你低+原型也低」的加分维度（低分同样能解释契合）。
+   文案用「维度+狗名+人设关键词」拼装，带真实分数，每次结果都不同。 */
+const WHY_HI = {
+  attach:  (n, s) => `依恋值 ${s}：你会主动惦记、想腻在一起，正是${n}黏着对方的理由。`,
+  secure:  (n, s) => `安全感 ${s}：你不容易被一条未读消息击垮，这份松弛是${n}的底色。`,
+  express: (n, s) => `表达欲 ${s}：想说就说、不憋着，是${n}最鲜明的特点。`,
+  possess: (n, s) => `占有欲 ${s}：会在意对方和别人的距离，${n}护起人来毫不含糊。`,
+  test:    (n, s) => `试探度 ${s}：你会旁敲侧击确认心意，${n}心思转得比谁都快。`,
+  give:    (n, s) => `付出度 ${s}：该出手时就出手，${n}习惯先照顾别人。`,
+  calm:    (n, s) => `冷静值 ${s}：遇事稳得住，${n}很少被情绪牵着走。`,
+  ritual:  (n, s) => `仪式感 ${s}：日子和细节你都记着，${n}最吃这一套。`
+};
+const WHY_LO = {
+  attach:  (n, s) => `依恋值 ${s}：你享受独处、不黏人，和${n}的自在空间刚好合拍。`,
+  secure:  (n, s) => `安全感 ${s}：你容易多想、需要确认，${n}会把你的情绪放在心上。`,
+  express: (n, s) => `表达欲 ${s}：很多话你留在心里，${n}懂得读懂没说出口的那部分。`,
+  possess: (n, s) => `占有欲 ${s}：你给彼此留得开，${n}也不会把边界勒得太紧。`,
+  test:    (n, s) => `试探度 ${s}：你有话直说不爱绕弯，${n}最欣赏这种坦荡。`,
+  give:    (n, s) => `付出度 ${s}：你更习惯被照顾，${n}恰好乐于把事都替你安排好。`,
+  calm:    (n, s) => `冷静值 ${s}：你情绪来得快，${n}稳得住，刚好互补。`,
+  ritual:  (n, s) => `仪式感 ${s}：日子怎么过你都随缘，${n}不会逼你刻意经营。`
+};
+function buildWhyMatch(res) {
+  const t = res.type, idx = TYPES.indexOf(t);
+  const proto = PROTOTYPES[idx] || [];
+  const rows = DIMS.map((d, i) => {
+    const mine = res.scores[d.k] || 0, their = proto[i] || 50;
+    // 先挑"最能定义这只狗"的维度（原型偏离50越远越核心），再看用户是否吻合
+    const defining = Math.abs(their - 50);
+    const fit = 100 - Math.abs(mine - their);
+    return { d, mine, their, fit: defining * 1.2 + fit * 0.5 };
+  }).sort((a, b) => b.fit - a.fit);
+  const top = rows.slice(0, 3);
+  const short = t.name.replace(/型$/, "");
+  return top.map(r => {
+    const fn = r.mine >= 50 ? WHY_HI[r.d.k] : WHY_LO[r.d.k];
+    return fn ? fn(short, r.mine) : `${r.d.n} ${r.mine}：和${short}的特质相吻合。`;
+  });
+}
+
 /* 命中率补偿：余弦相似度本身会让某些"方向吃香"的狗（巴哥/边牧/西施）抢走大量答案，
    导致随机答题时 16 种狗分布从 1.9% 到 13.9% 严重不均。这里给每个原型加一个小补偿值
    （仅用于排序，不改匹配度分数），把分布拉回每种约 6.25%。原型向量和人设文案一个字没动。
@@ -1947,6 +1988,11 @@ function renderResult(res, isFriend) {
   $("resultTitle").innerHTML = t.name + '<span style="font-size:.62em;color:var(--muted);font-weight:700"> · ' + t.sub + "</span>";
   $("resultCode").textContent = "人格编号 No." + String(TYPES.indexOf(t) + 1).padStart(2, "0");
   if (typeof renderCert === "function") renderCert(res);
+  // 为什么是这只狗：按实测八维与原型吻合度现算理由
+  if ($("whyList")) {
+    const why = typeof buildWhyMatch === "function" ? buildWhyMatch(res) : [];
+    $("whyList").innerHTML = why.map((x, i) => `<li><span class="why-no">0${i + 1}</span>${x}</li>`).join("");
+  }
   $("resultTagline").textContent = t.tagline;
   $("resultDesc").textContent = t.desc;
   $("resultKeywords").innerHTML = t.keywords.map(k => "<span>" + k + "</span>").join("");

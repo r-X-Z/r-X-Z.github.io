@@ -1052,6 +1052,14 @@ kbd { background: #fae9de; border-radius: 5px; padding: 1px 6px; font-family: in
 .cert-foot { margin: 10px 0 0; padding-top: 8px; border-top: 1px dashed #f2c9d4; font-size: 10px; color: var(--muted); line-height: 1.5; }
 .dark-tag-mid { background: #b9a3bd; }
 
+/* ---------- 为什么是这只狗：实测八维现算匹配理由 ---------- */
+.why-card { margin: 14px 0 2px; padding: 13px 14px 11px; border-radius: 14px; background: #fff6f1; border: 1.5px solid #f7d9c8; }
+.why-head { font-size: 13px; font-weight: 900; color: var(--accent-dark, #e5643f); margin-bottom: 9px; }
+.why-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.why-list li { position: relative; padding: 8px 10px 8px 34px; border-radius: 10px; background: #fff; font-size: 12px; line-height: 1.65; color: var(--ink-soft); }
+.why-no { position: absolute; left: 9px; top: 9px; font-size: 10px; font-weight: 900; color: #fff; background: #f4a58c; border-radius: 6px; padding: 1px 4px; }
+.why-foot { margin: 9px 2px 0; font-size: 10.5px; color: var(--muted); line-height: 1.5; }
+
 /* ---------- 回到上次报告：页内横幅 ---------- */
 .resume-banner {
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
