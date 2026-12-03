@@ -1175,9 +1175,29 @@ const SOCIAL_EXTRA = {
   shih_tzu: { deepDesc: "【恋爱】你温顺安静，把慢日子过得很有仪式感，喜欢被抱着、被照顾；但你太被动，想要什么常常不开口，对方得猜很久。\n\n【做朋友】你从不催别人，能耐心听人把话讲完，是很好的陪伴者。\n\n【相处避雷】想要抱抱就直接伸手；照顾好自己的小细节，也别只等着被照顾。" }
 };
 
+/* 截图短句：15 字内、和 tagline 不同，专供社交平台配文（避免与 tagline 重复） */
+const SOCIAL_SLOGAN = {
+  husky: "说走就走，计划留给下次",
+  shiba: "嘴上说随便，心里有答案",
+  corgi: "全场我最会攒局",
+  samoyed: "我把月亮分你一半",
+  frenchie: "瘫着也能逗你笑",
+  pug: "委屈脸是我的必杀技",
+  golden: "你的情绪我全接住",
+  labrador: "不多说，事都做好了",
+  bichon: "你的回应是我的糖",
+  bordercollie: "你还没说，我已想到结局",
+  poodle: "体面是我的本能",
+  beagle: "下一站在哪？出发",
+  akita: "不说爱，但一直都在",
+  sheltie: "我懂事，你也别累着",
+  doberman: "护短这事我很专业",
+  shih_tzu: "抱抱，不用你猜"
+};
 TYPES.forEach(t => {
   const ex = SOCIAL_EXTRA[t.id];
   if (ex) { t.socialSlogan = ex.socialSlogan; t.deepDesc = ex.deepDesc; }
+  if (!t.socialSlogan || t.socialSlogan === t.tagline) t.socialSlogan = SOCIAL_SLOGAN[t.id] || t.tagline;
 });
 
 const GROWTH_EXTRA = {
