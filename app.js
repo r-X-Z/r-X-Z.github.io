@@ -2217,6 +2217,40 @@ function dogSVG(t) {
   </svg>`;
 }
 
+/* ============ 轻量统计（可关闭） ============
+   默认只在本机记录关键事件到 localStorage，不向任何第三方发请求；
+   如需上报到自己的统计端点，把 ANALYTICS_ENDPOINT 填上即可（GET/POST 均可）。
+   不想采集：把 ANALYTICS_ENABLED 置为 false。不使用 Cookie、不采集个人身份信息。 */
+const ANALYTICS_ENABLED = true;
+const ANALYTICS_ENDPOINT = ""; // 例："https://example.com/collect"
+const ANALYTICS_KEY = "wangge_events_v1";
+const ANALYTICS_MAX = 500;
+
+function trackEvent(name, props) {
+  if (!ANALYTICS_ENABLED) return;
+  try {
+    const entry = {
+      e: name,
+      p: state.view || "home",
+      mode: state.mode || "",
+      ts: Date.now(),
+      ref: (document.referrer || "").slice(0, 120),
+      ...(props || {})
+    };
+    // 本机留存，便于离线查看转化漏斗
+    let arr = [];
+    const raw = localStorage.getItem(ANALYTICS_KEY);
+    if (raw) { try { arr = JSON.parse(raw); } catch (e) { arr = []; } }
+    arr.push(entry);
+    if (arr.length > ANALYTICS_MAX) arr = arr.slice(-ANALYTICS_MAX);
+    localStorage.setItem(ANALYTICS_KEY, JSON.stringify(arr));
+    // 预留上报端点：配置后异步发送，失败静默忽略
+    if (ANALYTICS_ENDPOINT) {
+      navigator.sendBeacon && navigator.sendBeacon(ANALYTICS_ENDPOINT, JSON.stringify(entry));
+    }
+  } catch (e) { /* 统计失败不影响主流程 */ }
+}
+
 /* ============ 状态与工具 ============ */
 const state = {
   view: "home",
@@ -2538,6 +2572,7 @@ function finishQuiz() {
   if (typeof saveLastResult === "function") saveLastResult(state.lastResult);
   // 测试记录：仅记录本机真实作答产生的结果
   if (typeof appendHistory === "function") appendHistory(state.lastResult);
+  trackEvent("quiz_finished", { mode: state.mode, breed: best.type.id, match });
   showView("loading");
   startLoadingTips();
   setTimeout(() => { stopLoadingTips(); renderResult(state.lastResult, false); showView("result"); }, 1200);
@@ -2649,6 +2684,121 @@ function resultLink(res) {
 function topDims(res, n) {
   return DIMS.slice().sort((a, b) => res.scores[b.k] - res.scores[a.k]).slice(0, n)
     .map(d => d.n + " " + res.scores[d.k]).join(" / ");
+}
+
+/* ============ 竖版结果分享图（3:4）：Canvas 绘制，一键下载 ============
+   把犬种 SVG 序列化到画布，叠加名称/副标/契合度/八维 TOP/品牌水印，
+   生成 1080×1440 PNG，方便直接发小红书 / 抖音。纯前端，不请求外部服务。 */
+function drawShareCard(res) {
+  const t = res.type;
+  const W = 1080, H = 1440;
+  const cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext("2d");
+
+  // 背景渐变（与站点主题一致）
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#FFEFF2");
+  bg.addColorStop(1, "#FFF1E6");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // 顶部品牌行
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#E5643F";
+  ctx.font = '700 34px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.fillText("汪格测试 WAGGE", W / 2, 96);
+
+  // 白色主卡
+  const cardX = 70, cardY = 150, cardW = W - 140, cardH = H - 320;
+  ctx.save();
+  roundRect(ctx, cardX, cardY, cardW, cardH, 40);
+  ctx.fillStyle = "#ffffff";
+  ctx.fill();
+  ctx.restore();
+
+  // 犬种插画：把站内 SVG 序列化后画进画布中央上方
+  const svgText = dogSVG(t);
+  const svgBlob = new Blob([svgText], { type: "image/svg+xml;charset=utf-8" });
+  const url = URL.createObjectURL(svgBlob);
+
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const artSize = 380;
+      const ax = (W - artSize) / 2, ay = cardY + 70;
+      ctx.drawImage(img, ax, ay, artSize, artSize);
+      URL.revokeObjectURL(url);
+
+      // 犬种名 + 副标
+      ctx.fillStyle = "#463A36";
+      ctx.font = '900 64px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.fillText(t.name, W / 2, ay + artSize + 96);
+      ctx.fillStyle = "#E5643F";
+      ctx.font = '700 34px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.fillText(t.sub + " · 契合度 " + res.match + "%", W / 2, ay + artSize + 150);
+
+      // 社交短句（标语）
+      const slogan = t.socialSlogan || t.tagline;
+      ctx.fillStyle = "#6D5F5B";
+      ctx.font = '600 30px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
+      wrapText(ctx, slogan, W / 2, ay + artSize + 216, cardW - 120, 42);
+
+      // 八维 TOP3
+      const top3 = DIMS.slice().sort((a, b) => res.scores[b.k] - res.scores[a.k]).slice(0, 3);
+      ctx.fillStyle = "#A29490";
+      ctx.font = '600 26px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.fillText("性格画像：" + top3.map(d => d.n + " " + res.scores[d.k]).join(" · "), W / 2, cardY + cardH - 90);
+
+      // 底部水印
+      ctx.fillStyle = "#A29490";
+      ctx.font = '600 26px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.fillText("测测你是哪只小狗 · 搜「汪格小狗人格测试」", W / 2, H - 110);
+
+      resolve(cv);
+    };
+    img.onerror = (e) => { URL.revokeObjectURL(url); reject(e); };
+    img.src = url;
+  });
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function wrapText(ctx, text, cx, y, maxW, lineH) {
+  const chars = String(text).split("");
+  let line = "", lines = [];
+  chars.forEach(ch => {
+    if (ctx.measureText(line + ch).width > maxW && line) { lines.push(line); line = ch; }
+    else line += ch;
+  });
+  if (line) lines.push(line);
+  lines.slice(0, 2).forEach((l, i) => ctx.fillText(l, cx, y + i * lineH));
+}
+
+async function saveShareImage() {
+  if (!state.lastResult) { toast("先测出你的结果再保存图片 🐾"); return; }
+  trackEvent("save_share_image", { breed: state.lastResult.type.id });
+  try {
+    const cv = await drawShareCard(state.lastResult);
+    const link = document.createElement("a");
+    const safeName = state.lastResult.type.name.replace(/[^\w一-龥]/g, "");
+    link.download = "汪格测试-" + safeName + ".png";
+    link.href = cv.toDataURL("image/png");
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    toast("✅分享图已保存，可直接发小红书 / 抖音 🐾");
+  } catch (e) {
+    toast("图片生成失败，请截图当前结果页代替");
+  }
 }
 
 /* 小红书发布文案（需求指定模板，纯搜索引导，无任何外链） */
@@ -2956,14 +3106,21 @@ const UNLOCK_CODE = "wangge2026";
 
 /* 你的账号名（用户据此私信你发截图拿口令）。改成你自己的账号名即可，全站引导自动更新。
    建议用「汪格XX」这种宽的系列名，方便后续发同系列新测试；搜索词「汪格小狗人格测试」是另一回事，不用改。 */
-const ACCOUNT_XHS = "@汪格测试";   // 小红书账号名
-const ACCOUNT_DY = "@汪格测试";    // 抖音账号名（没开抖音就留着也行）
+/* 账号名占位：注册好小红书 / 抖音账号后，把名字填到下面两个常量即可，全站引导自动更新。
+   留空时页面兜底显示「汪格测试」，不写死具体 @ 名。 */
+const ACCOUNT_XHS = "";   // 小红书账号名，例："@汪格测试"
+const ACCOUNT_DY = "";    // 抖音账号名，例："@汪格测试"
+const ACCOUNT_FALLBACK = "汪格测试";
+function accountName(key) {
+  const v = key === "dy" ? ACCOUNT_DY : ACCOUNT_XHS;
+  return (v && v.trim()) || ACCOUNT_FALLBACK;
+}
 
 /* 把账号名填进页面所有标了 data-account 的位置（xhs / dy） */
 function fillAccounts() {
   document.querySelectorAll("[data-account]").forEach(el => {
     const key = el.getAttribute("data-account");
-    el.textContent = key === "dy" ? ACCOUNT_DY : ACCOUNT_XHS;
+    el.textContent = accountName(key);
   });
 }
 
@@ -2978,7 +3135,7 @@ function tryUnlock(codeInputId) {
     refreshUnlockState();
     toast("🎉口令正确，专属档案已解锁！换设备或清缓存需重新输入 🐾");
   } else {
-    toast("口令不对，发作品后私信 " + ACCOUNT_XHS + " 拿口令哦 🐾");
+    toast("口令不对，发作品后私信 " + accountName("xhs") + " 拿口令哦 🐾");
     el.select();
   }
 }
@@ -3111,12 +3268,16 @@ function renderArchive() {
       deep = '<div class="ac-deep dim">' + tease + '</div>' +
         '<p class="ac-tip">🔒 解锁后查看恋爱 / 交友 / 避雷 / 成长建议</p>';
     }
+    const searchTitle = t.name + "人格：" + t.sub + "，" + (t.socialSlogan || t.tagline || "");
     return `<article class="archive-card">
       <div class="ac-head">
         <div class="ac-art">${dogSVG(t)}</div>
-        <div><div class="ac-name">${t.name}</div><div class="ac-sub">${t.sub} · ${CAT_TEXT[t.cat]}</div></div>
+        <div><h3 class="ac-name">${t.name}</h3><div class="ac-sub">${t.sub} · ${CAT_TEXT[t.cat]}</div></div>
       </div>
       <p class="ac-slogan">${t.socialSlogan || t.tagline || ""}</p>
+      <p class="ac-brief">${t.desc}</p>
+      <meta itemprop="name" content="${searchTitle}" />
+      <meta itemprop="description" content="${t.tagline}" />
       ${deep}
     </article>`;
   }).join("");
@@ -3294,6 +3455,10 @@ function bindNewFeatures() {
     if (btn) viewHistoryItem(Number(btn.dataset.view));
   });
 
+  // 竖版分享图下载
+  const saveImageBtn = $("saveImageBtn");
+  if (saveImageBtn) saveImageBtn.addEventListener("click", saveShareImage);
+
   // 好友邀请 / 人格对比
   $("inviteFriendBtn").addEventListener("click", () => copyText(inviteText(), "邀请文案已复制，发给朋友吧"));
   $("copyInviteGuideBtn").addEventListener("click", () => copyText(inviteGuideText(), "邀请引导语已复制，发给朋友吧"));
@@ -3397,8 +3562,10 @@ function init() {
     state.current = savedProgress.current;
     document.querySelectorAll(".mode-btn[data-mode]").forEach(b => b.classList.toggle("active", b.dataset.mode === state.mode));
   }
+  // 首页进入埋点（仅无分享参数的直接访问）
+  trackEvent("page_view", { page: "home" });
   // 有未完成进度则续答，否则新开一套题
-  $("startBtn").addEventListener("click", () => startQuiz(!hasAnswers()));
+  $("startBtn").addEventListener("click", () => { trackEvent("start_quiz", { mode: state.mode }); startQuiz(!hasAnswers()); });
   document.querySelectorAll(".mode-btn[data-mode]").forEach(btn => {
     btn.addEventListener("click", async () => {
       const nextMode = btn.dataset.mode;
@@ -3448,6 +3615,7 @@ function init() {
 
   $("shareBtn").addEventListener("click", () => {
     if (!state.lastResult) return;
+    trackEvent("share_friend", { breed: state.lastResult.type.id });
     // 私域发给朋友：必须带上结果链接，朋友点开才能看到你的结果、测自己的、做匹配。
     // 注意：这里带链接是好友私域功能，与小红书/抖音公开发布文案的「零外链」不冲突（公开发布走 xhsBtn/douyinBtn）。
     const link = resultLink(state.lastResult) + "&utm_source=friend";
@@ -3460,13 +3628,14 @@ function init() {
   });
   $("copyBtn").addEventListener("click", () => {
     if (!state.lastResult) return;
+    trackEvent("copy_result_text", { breed: state.lastResult.type.id });
     const r = state.lastResult;
     copyText("我的汪格测试结果：" + r.type.name + " · " + r.type.sub +
       "（" + r.tagline + "）契合度 " + r.match + "%\n性格八维 TOP3：" + topDims(r, 3) +
       "\n来测测你是什么小狗 → 小红书搜索：汪格小狗人格测试", "结果文案已复制");
   });
-  $("xhsBtn").addEventListener("click", copyXhsWithTip);
-  $("douyinBtn").addEventListener("click", copyDouyinWithTip);
+  $("xhsBtn").addEventListener("click", () => { trackEvent("copy_xhs", { breed: state.lastResult ? state.lastResult.type.id : "" }); copyXhsWithTip(); });
+  $("douyinBtn").addEventListener("click", () => { trackEvent("copy_douyin", { breed: state.lastResult ? state.lastResult.type.id : "" }); copyDouyinWithTip(); });
   // 再测一次：确认后清空结果重测，避免误点击（自制弹窗）
   const retest = async () => {
     const ok = await uiConfirm("确定重新测一次吗？当前结果会被清空。", "再测一次");
