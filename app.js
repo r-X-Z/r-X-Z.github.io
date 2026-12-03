@@ -3139,8 +3139,8 @@ const UNLOCK_CODE = "wangge2026";
    建议用「汪格XX」这种宽的系列名，方便后续发同系列新测试；搜索词「汪格小狗人格测试」是另一回事，不用改。 */
 /* 账号名占位：注册好小红书 / 抖音账号后，把名字填到下面两个常量即可，全站引导自动更新。
    留空时页面兜底显示「汪格测试」，不写死具体 @ 名。 */
-const ACCOUNT_XHS = "@萝卜洋葱";   // 小红书账号名（唯一账号，抖音不单设）
-const ACCOUNT_DY = "";             // 抖音无独立账号，引导统一走小红书
+const ACCOUNT_XHS = "@萝卜洋葱";   // 小红书账号名
+const ACCOUNT_DY = "@萝卜洋葱";    // 抖音账号名（与小红书同名）
 const ACCOUNT_FALLBACK = "汪格测试";
 function accountName(key) {
   const v = key === "dy" ? ACCOUNT_DY : ACCOUNT_XHS;
