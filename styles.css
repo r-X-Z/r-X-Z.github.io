@@ -507,22 +507,18 @@ kbd { background: #fae9de; border-radius: 5px; padding: 1px 6px; font-family: in
 .trait-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
 .trait-list li {
   position: relative;
-  padding: 13px 16px 13px 38px;
+  padding: 13px 16px 13px 44px;
   border-radius: 14px;
   font-size: 13px;
   line-height: 1.7;
   color: var(--ink-soft);
 }
-.trait-list li::before {
+.trait-emoji {
   position: absolute;
-  left: 16px;
-  top: 13px;
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: .55;
+  left: 15px;
+  top: 12px;
+  font-size: 16px;
+  line-height: 1;
 }
 .trait-list.good li { background: #FFEEF4; }
 .trait-list.warn li { background: #FFF6E6; }
@@ -811,12 +807,24 @@ kbd { background: #fae9de; border-radius: 5px; padding: 1px 6px; font-family: in
 }
 .radar-top-item {
   text-align: center;
-  background: var(--accent-soft);
-  border-radius: 10px;
-  padding: 6px 4px;
+  background: #fff;
+  border: 1.5px solid #f8e4da;
+  border-radius: 13px;
+  padding: 9px 5px 8px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgba(230,160,140,.08);
 }
-.radar-top-name { font-size: 11px; color: var(--ink-soft); font-weight: 700; }
-.radar-top-val { font-size: 14px; color: var(--accent-dark); font-weight: 800; }
+.radar-top-item.lvl-hot { background: linear-gradient(160deg,#fff3ed,#ffe6dc); border-color: #f7b89c; }
+.radar-top-item.lvl-low { background: #f7f4f8; border-color: #e6dced; }
+.radar-top-name { font-size: 11px; color: var(--ink-soft); font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 2px; }
+.rt-icon { font-size: 11px; }
+.radar-top-val { font-size: 19px; color: var(--accent-dark); font-weight: 900; line-height: 1.25; }
+.lvl-hot .radar-top-val { color: #e5542f; }
+.lvl-low .radar-top-val { color: #9b8aa5; }
+.rt-track { height: 4px; margin: 6px 3px 0; background: #f7e8e2; border-radius: 99px; overflow: hidden; }
+.rt-track i { display: block; height: 100%; background: linear-gradient(90deg,#f9b08f,#f0644c); border-radius: 99px; }
+.lvl-low .rt-track i { background: linear-gradient(90deg,#c9b4d0,#a98bb5); }
 /* 雷达图顶点文字：显示维度名称 + 分数（顶部热情值由 HTML 胶囊强调，SVG 已跳过） */
 #resultRadar svg text { font-family: inherit; }
 /* 雷达图下方不再有竖条，让图形居中留白 */
@@ -1006,7 +1014,8 @@ kbd { background: #fae9de; border-radius: 5px; padding: 1px 6px; font-family: in
 .friend-share-tip { margin: 12px 2px 0; padding: 11px 13px; border-radius: 12px; background: #fff6ef; font-size: 11.5px; line-height: 1.7; color: var(--ink-soft); }
 
 /* ---------- 八维暗面：卡片短标签 + 性格暗面区块 ---------- */
-.radar-top-dark { margin-top: 2px; font-size: 9px; color: #c8879a; line-height: 1.2; }
+.radar-top-dark { margin-top: 4px; font-size: 10px; font-weight: 700; color: #d4788f; line-height: 1.2; }
+.lvl-hot .radar-top-dark { color: #e5542f; }
 .dark-side-box { margin-top: 14px; display: grid; gap: 9px; }
 .dark-row { display: flex; align-items: flex-start; gap: 9px; padding: 11px 12px; border-radius: 12px; background: #fbf3f5; }
 .dark-row p { margin: 0; font-size: 11.5px; line-height: 1.7; color: var(--ink-soft); }

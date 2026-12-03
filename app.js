@@ -931,7 +931,7 @@ const PROFILE_EXTRA = [
   { id: "poodle",
     strengths: ["对方气氛僵住时，你一句软话就揉开了，谁都不尴尬。", "你的审美在线，约会的地方、送的礼物都恰到好处，对方常有惊喜。", "你有舒服的边界感，不黏不冷，让对方相处起来很自在。"],
     weaknesses: ["约会前你换了三套衣服，最后还觉得哪件都不够好。", "对方说你今天好看，你嘴上说随便穿的，心里复盘了一路。", "你对人对己标准都高，对方没达标时你会失望，自己也常常内耗。"],
-    matches: [{ id: "labrador", why: "你纠结穿哪件时，拉拉一句『都好看，快走吧』把你从镜子前拉走。" }, { id: "golden", why: "你精致内耗时，金毛不评判，只是稳稳地陪着，让你慢慢松下来。" }] },
+    matches: [{ id: "labrador", why: "你纠结穿哪件时，拉布拉多一句『都好看，快走吧』把你从镜子前拉走。" }, { id: "golden", why: "你精致内耗时，金毛不评判，只是稳稳地陪着，让你慢慢松下来。" }] },
   { id: "beagle",
     strengths: ["你总能发现新店、新展、新路线，和你约会从不重复。", "你热情会带气氛，冷场的局有你就热。", "对方随口说想去哪，你记下来，过几天就安排上了。"],
     weaknesses: ["你刷到新店就拉对方去，排队一小时吃一口说「也就那样」，又盯上下一家。", "你兴致来得快去得也快，说好要坚持的事常常三天就放下了。", "对方累了一天想在家歇，你还兴致勃勃要出门，没注意TA的表情。"],
@@ -1081,7 +1081,7 @@ const BODY_EXTRA = {
   frenchie:    { bw: 36, bh: 32, legs: 11, tail: "nub",   chest: "white" },
   pug:         { bw: 35, bh: 32, legs: 12, tail: "curl",  chest: "cream" },
   golden:      { bw: 39, bh: 35, legs: 20, tail: "flop",  chest: "cream" },  // 金毛：修长匀称
-  labrador:    { bw: 44, bh: 33, legs: 17, tail: "otter", chest: "white" },  // 拉拉：宽厚敦实
+  labrador:    { bw: 44, bh: 33, legs: 17, tail: "otter", chest: "white" },  // 拉布拉多：宽厚敦实
   bichon:      { bw: 34, bh: 30, legs: 14, tail: "curl",  chest: "white" },
   bordercollie:{ bw: 39, bh: 34, legs: 19, tail: "flop",  chest: "white" },
   poodle:      { bw: 35, bh: 31, legs: 17, tail: "pom",   chest: "cream" },
@@ -1294,9 +1294,9 @@ function dogSVG(t) {
     ears = `<path d="M62 72 Q20 26 44 12 Q78 12 86 60 Q74 40 62 72 Z" fill="${ear}"/><path d="M138 72 Q180 26 156 12 Q122 12 114 60 Q126 40 138 72 Z" fill="${ear}"/>`;
   } else if (style === "flat") {                      // 巴哥小垂耳
     ears = `<ellipse cx="52" cy="74" rx="17" ry="25" fill="${ear}" transform="rotate(-18 52 74)"/><ellipse cx="148" cy="74" rx="17" ry="25" fill="${ear}" transform="rotate(18 148 74)"/>`;
-  } else if (style === "flop") {                      // 垂耳：金毛 / 拉拉 / 比格
+  } else if (style === "flop") {                      // 垂耳：金毛 / 拉布拉多 / 比格
     const long = id === "beagle", isLab = id === "labrador";
-    // 拉拉耳朵更短更贴脸，金毛与比格是长垂耳
+    // 拉布拉多耳朵更短更贴脸，金毛与比格是长垂耳
     const ry = long ? 52 : (isLab ? 33 : 48), cy = long ? 100 : (isLab ? 86 : 98);
     const rx = isLab ? 16 : 19;
     ears = `<ellipse cx="46" cy="${cy}" rx="${rx}" ry="${ry}" fill="${ear}" transform="rotate(-8 46 ${cy})"/><ellipse cx="154" cy="${cy}" rx="${rx}" ry="${ry}" fill="${ear}" transform="rotate(8 154 ${cy})"/>`;
@@ -1870,8 +1870,10 @@ function renderResult(res, isFriend) {
       <p class="scene-text">${s}</p>
     </div>`).join("");
   $("resultTips").innerHTML = t.tips.map(x => "<li>" + x + "</li>").join("");
-  $("resultStrengths").innerHTML = t.strengths.map(x => "<li>" + x + "</li>").join("");
-  $("resultWeaknesses").innerHTML = t.weaknesses.map(x => "<li>" + x + "</li>").join("");
+  const goodIcons = ["💗", "✨", "🌟"];
+  const warnIcons = ["⚠️", "💣", "🫠"];
+  $("resultStrengths").innerHTML = t.strengths.map((x, i) => `<li><span class="trait-emoji">${goodIcons[i % goodIcons.length]}</span>${x}</li>`).join("");
+  $("resultWeaknesses").innerHTML = t.weaknesses.map((x, i) => `<li><span class="trait-emoji">${warnIcons[i % warnIcons.length]}</span>${x}</li>`).join("");
   $("resultMatches").innerHTML = t.matches.map(m => {
     const mt = getType(m.id);
     return `<div class="match-card">
@@ -2238,20 +2240,25 @@ function radarSVG(scores, size) {
     axes += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#f6e3d8" stroke-width="1"/>`;
     const anchor = Math.abs(lx - cx) < 6 ? "middle" : (lx > cx ? "start" : "end");
     const lxs = lx.toFixed(1);
-    axes += `<text x="${lxs}" y="${(ly - 2).toFixed(1)}" text-anchor="${anchor}" font-size="11" font-weight="700" fill="#6d5f5b">${d.n}<tspan x="${lxs}" dy="14" font-size="12" font-weight="800" fill="#e5643f">${scores[d.k] || 0}</tspan></text>`;
+    const sc = scores[d.k] || 0;
+    const pillW = 30, pillX = anchor === "middle" ? lx - pillW/2 : (anchor === "start" ? lx : lx - pillW);
+    const pillFill = sc >= 80 ? "#f47b5a" : (sc < 40 ? "#b9a3bd" : "#e89a76");
+    axes += `<text x="${lxs}" y="${(ly - 4).toFixed(1)}" text-anchor="${anchor}" font-size="11" font-weight="700" fill="#6d5f5b">${d.n}</text>`;
+    axes += `<g><rect x="${pillX.toFixed(1)}" y="${(ly + 2).toFixed(1)}" width="${pillW}" height="17" rx="8.5" fill="${pillFill}"/><text x="${(pillX+pillW/2).toFixed(1)}" y="${(ly + 14).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">${sc}</text></g>`;
   });
   // 数据多边形
   const dataPts = DIMS.map((d, i) => pt(i, R * Math.max(0.06, (scores[d.k] || 0) / 100)).map(v => v.toFixed(1)).join(",")).join(" ");
   let dots = "";
   DIMS.forEach((d, i) => {
     const [x, y] = pt(i, R * Math.max(0.06, (scores[d.k] || 0) / 100));
-    dots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" fill="#f47b5a" stroke="#fff" stroke-width="1.5"/>`;
+    dots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="#f0644c" stroke="#fff" stroke-width="2"/>`;
   });
   // 画布四周留出空间，让顶点文字（名称+分数）完整显示不被裁切
   const PAD = S * 0.16;
-  return `<svg viewBox="${-PAD} ${-PAD * 0.55} ${S + PAD * 2} ${S + PAD * 1.55}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="性格八维雷达图，各顶点标注维度名称与分数">
+  return `<svg viewBox="${-PAD} ${-PAD * 0.55} ${S + PAD * 2} ${S + PAD * 1.55}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="恋爱八维雷达图，各顶点标注维度名称与分数">
+    <defs><linearGradient id="radarFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffb08f" stop-opacity=".55"/><stop offset="100%" stop-color="#f47b5a" stop-opacity=".18"/></linearGradient></defs>
     ${grid}${axes}
-    <polygon points="${dataPts}" fill="rgba(244,123,90,.22)" stroke="#f47b5a" stroke-width="2.5" stroke-linejoin="round"/>
+    <polygon points="${dataPts}" fill="url(#radarFill)" stroke="#f0644c" stroke-width="3" stroke-linejoin="round"/>
     ${dots}
   </svg>`;
 }
@@ -2269,6 +2276,19 @@ const DARK_SIDE = {
   calm:    { hi: { tag: "太冷静", txt: "吵到一半你先理性，对方觉得你不够在乎" }, lo: { tag: "太上头", txt: "气话说得比谁都快，事后又最先后悔" } },
   ritual:  { hi: { tag: "太较真", txt: "日子记错一天，你能失落一整天" }, lo: { tag: "太随意", txt: "纪念日常常忘，对方会觉得你没放在心上" } }
 };
+/* 网感标签：分数卡上的暗面小字换成有梗的说法，截图更抓眼 */
+const NET_TAG = {
+  attach:  { hi: "黏人精本精", mid: "想黏也想喘", lo: "独立到有点冷" },
+  secure:  { hi: "心大到没边", mid: "安全感在线", lo: "玻璃心本心" },
+  express: { hi: "有话嘴上过", mid: "看心情表达", lo: "闷葫芦一个" },
+  possess: { hi: "醋坛子打翻", mid: "偶尔也吃醋", lo: "大方到离谱" },
+  test:    { hi: "试探小能手", mid: "偶尔试探下", lo: "直球不打弯" },
+  give:    { hi: "付出型卷王", mid: "愿意搭把手", lo: "被宠才舒服" },
+  calm:    { hi: "情绪稳定器", mid: "能稳也能炸", lo: "一点就炸" },
+  ritual:  { hi: "仪式感拉满", mid: "看日子心情", lo: "日子全靠记" }
+};
+function netTag(k, score) { const o = NET_TAG[k] || {}; return o[score >= 72 ? "hi" : (score < 45 ? "lo" : "mid")] || NET_TAG[k].mid || ""; }
+
 function darkObj(k, score) { const o = DARK_SIDE[k] || {}; return o[score >= 60 ? "hi" : "lo"] || { tag: "", txt: "" }; }
 function darkOf(k, score) { return darkObj(k, score).txt; }
 
@@ -2316,13 +2336,16 @@ function buildPersonalProfile(res) {
 function renderTopLabels(res) {
   const box = $("radarTopLabels");
   if (!box || !res) return;
-  box.innerHTML = DIMS.map(d => {
+  box.innerHTML = DIMS.map((d, i) => {
     const v = res.scores[d.k];
+    const level = v >= 80 ? "hot" : (v >= 60 ? "warm" : (v < 40 ? "low" : "mid"));
+    const icon = v >= 90 ? "🔥" : (v < 35 ? "🫧" : "");
     return `
-    <div class="radar-top-item">
-      <div class="radar-top-name">${d.n}</div>
+    <div class="radar-top-item lvl-${level}">
+      <div class="radar-top-name">${d.n}${icon ? `<span class="rt-icon">${icon}</span>` : ""}</div>
       <div class="radar-top-val">${v}</div>
-      <div class="radar-top-dark">暗面 · ${darkObj(d.k, v).tag}</div>
+      <div class="radar-top-dark">${netTag(d.k, v)}</div>
+      <div class="rt-track"><i style="width:${v}%"></i></div>
     </div>`;
   }).join("");
   renderDarkSide(res);
@@ -2338,10 +2361,10 @@ function renderDarkSide(res) {
   const hv = res.scores[hi.k], lv = res.scores[lo.k];
   // 标签与文案必须同源：分数够高才叫「过火了」，够低才叫「太缺了」，否则中性表述
   const hiHot = hv >= 60, loLow = lv < 45;
-  const hiTag = hiHot ? "过火了" : "待平衡";
-  const loTag = loLow ? "太缺了" : "待平衡";
-  const hiTxt = hiHot ? DARK_SIDE[hi.k].hi.txt : "这项不算突出，还有提升空间：" + DARK_SIDE[hi.k].lo.txt;
-  const loTxt = loLow ? DARK_SIDE[lo.k].lo.txt : "这项其实不差，可以再稳一点：" + DARK_SIDE[lo.k].hi.txt;
+  const hiTag = hiHot ? "有点上头" : "刚刚好";
+  const loTag = loLow ? "这块有点空" : "稳得住";
+  const hiTxt = hiHot ? DARK_SIDE[hi.k].hi.txt : "这项不算炸，但"+DARK_SIDE[hi.k].lo.txt;
+  const loTxt = loLow ? DARK_SIDE[lo.k].lo.txt : "这项其实还行，就是"+DARK_SIDE[lo.k].hi.txt;
   const rows = [];
   rows.push(`<div class="dark-row"><span class="dark-tag ${hiHot ? "dark-tag-hi" : "dark-tag-mid"}">${hiTag}</span><p><b>${hi.n} ${hv}</b>：${hiTxt}。</p></div>`);
   rows.push(`<div class="dark-row"><span class="dark-tag ${loLow ? "dark-tag-lo" : "dark-tag-mid"}">${loTag}</span><p><b>${lo.n} ${lv}</b>：${loTxt}。</p></div>`);
