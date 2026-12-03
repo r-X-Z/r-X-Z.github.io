@@ -1093,6 +1093,67 @@ const BODY_EXTRA = {
 };
 TYPES.forEach(t => { t.body = BODY_EXTRA[t.id] || BODY_EXTRA.golden; });
 
+/* 性格化神态：眼睛/眉/嘴按人设定制，让"即兴派"和"温柔省心"一眼看出性格差别。
+   eyes: star闪亮/sly傲娇眯/smile弯笑/half半睁/wide瞪大/steady沉稳/sharp锐利/shy低垂
+   brow: sad委屈/raise挑眉/focus专注
+   mouth: grin咧嘴/smug得意/tongue吐舌/wavy坏笑/small小嘴/flat沉稳 */
+const PERSONA_FACE = {
+  husky:        { eyes: "star",   brow: "raise", mouth: "grin"   }, // 即兴兴奋
+  shiba:        { eyes: "sly",    brow: "raise", mouth: "smug"   }, // 嘴硬傲娇
+  corgi:        { eyes: "star",   brow: "",      mouth: "grin"   }, // 组局开心
+  samoyed:      { eyes: "smile",  brow: "",      mouth: "tongue" }, // 治愈微笑
+  frenchie:     { eyes: "half",   brow: "",      mouth: "wavy"   }, // 慵懒毒舌
+  pug:          { eyes: "wide",   brow: "sad",   mouth: "flat"   }, // 委屈黏人
+  golden:       { eyes: "smile",  brow: "",      mouth: "grin"   }, // 温柔暖笑
+  labrador:     { eyes: "steady", brow: "",      mouth: "flat"   }, // 踏实靠谱
+  bichon:       { eyes: "star",   brow: "",      mouth: "small"  }, // 甜心期待
+  bordercollie: { eyes: "sharp",  brow: "focus", mouth: "flat"   }, // 敏锐推演
+  poodle:       { eyes: "half",   brow: "raise", mouth: "smug"   }, // 精致机灵
+  beagle:       { eyes: "wide",   brow: "raise", mouth: "tongue" }, // 好奇探险
+  akita:        { eyes: "steady", brow: "focus", mouth: "flat"   }, // 沉稳守护
+  sheltie:      { eyes: "smile",  brow: "",      mouth: "small"  }, // 温柔省心
+  doberman:     { eyes: "sharp",  brow: "focus", mouth: "flat"   }, // 果敢冷峻
+  shih_tzu:     { eyes: "shy",    brow: "",      mouth: "small"  }  // 娇羞被动
+};
+const EYE_SHAPE = {
+  star:   { rx: 11,   ry: 12.5, spark: 5 },
+  sly:    { rx: 11,   ry: 8,    spark: 3, tilt: -7 },
+  smile:  { rx: 10,   ry: 7.5,  spark: 3, arc: true },
+  half:   { rx: 11,   ry: 6,    spark: 2.5 },
+  wide:   { rx: 12.5, ry: 13.5, spark: 4 },
+  steady: { rx: 9.5,  ry: 10,   spark: 3 },
+  sharp:  { rx: 12,   ry: 6.5,  spark: 2.5, tilt: 9 },
+  shy:    { rx: 9,    ry: 8,    spark: 3, down: true }
+};
+function personaEyes(kind, ink) {
+  const s = EYE_SHAPE[kind] || EYE_SHAPE.steady;
+  const one = (cx, dir) => {
+    const tilt = s.tilt ? ` transform="rotate(${s.tilt * dir} ${cx} 82)"` : "";
+    return `<g${tilt}><ellipse cx="${cx}" cy="82" rx="${s.rx}" ry="${s.ry}" fill="${ink}"/>`
+      + `<circle cx="${cx + 3}" cy="78" r="${s.spark}" fill="#fff"/>`
+      + `<circle cx="${cx - 3}" cy="85" r="1.7" fill="#fff" opacity=".9"/></g>`;
+  };
+  let out = one(76, -1) + one(124, 1);
+  if (s.arc) out += `<path d="M64 75 Q76 69 88 75 M112 75 Q124 69 136 75" stroke="${ink}" stroke-width="1.5" fill="none" opacity=".45" stroke-linecap="round"/>`;
+  if (s.down) out += `<path d="M66 75 Q76 71 86 75 M114 75 Q124 71 134 75" stroke="${ink}" stroke-width="1.5" fill="none" opacity=".4" stroke-linecap="round"/>`;
+  return out;
+}
+function personaBrow(kind, ink) {
+  if (kind === "sad")   return `<path d="M68 70 Q77 65 86 71 M114 71 Q123 65 132 70" stroke="${ink}" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".8"/>`;
+  if (kind === "raise") return `<path d="M68 68 Q77 62 87 67 M113 67 Q123 62 132 68" stroke="${ink}" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".7"/>`;
+  if (kind === "focus") return `<path d="M67 70 Q77 67 87 72 M113 72 Q123 67 133 70" stroke="${ink}" stroke-width="2.8" fill="none" stroke-linecap="round" opacity=".75"/>`;
+  return "";
+}
+function personaMouth(kind, ink) {
+  if (kind === "tongue") return `<path d="M90 114 Q100 124 110 114" stroke="${ink}" stroke-width="2.4" fill="none" stroke-linecap="round"/><ellipse cx="100" cy="123" rx="7" ry="8" fill="#f38b93"/><path d="M100 122 L100 127" stroke="#d96b78" stroke-width="1.2" stroke-linecap="round"/>`;
+  if (kind === "smug")   return `<path d="M90 118 Q100 126 112 116" stroke="${ink}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  if (kind === "grin")   return `<path d="M88 113 Q100 129 112 113 Z" fill="${ink}" opacity=".9"/><path d="M92 120 Q100 126 108 120" stroke="#f38b93" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  if (kind === "wavy")   return `<path d="M89 116 Q95 111 100 116 Q105 121 111 115" stroke="${ink}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  if (kind === "small")  return `<path d="M95 116 Q100 121 105 116" stroke="${ink}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  if (kind === "flat")   return `<path d="M93 118 L107 118" stroke="${ink}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  return `<path d="M100 112 Q100 120 92 119 M100 112 Q100 120 108 119" stroke="${ink}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+}
+
 /* ============ 社交短句 + 深度解读（增值权益，仅解锁后渲染 deepDesc） ============ */
 /* 只给 TYPES 追加 socialSlogan / deepDesc 两个字段，原有字段一律不动 */
 const SOCIAL_EXTRA = {
@@ -1262,9 +1323,6 @@ function dogSVG(t) {
                   : b.chest === "cream" ? "#fff0d8"
                   : b.chest === "tan"   ? "#cf9357" : "#fff4e4";
 
-  /* 萨摩耶按清单补一抹微笑小舌头（数据层 feature 仍是 fluff，不改数据） */
-  const smileTongue = feat === "tongue" || id === "samoyed";
-
   /* 头部：柯基头身比更大；法斗更扁更宽；其余圆滚滚。全部圆角椭圆 */
   const headRx = isCorgi ? 62 : (id === "frenchie" ? 61 : 57);
   const headRy = isCorgi ? 54 : (id === "frenchie" ? 44 : 50);
@@ -1402,18 +1460,11 @@ function dogSVG(t) {
     <ellipse cx="${(100 - spread).toFixed(1)}" cy="${legY + legLen}" rx="10" ry="6" fill="${ear}"/>
     <ellipse cx="${(100 + spread).toFixed(1)}" cy="${legY + legLen}" rx="10" ry="6" fill="${ear}"/>`;
 
-  /* 嘴巴：柔和曲线 + 舌头 */
-  let mouth = `<path d="M100 112 Q100 120 92 119 M100 112 Q100 120 108 119" stroke="${ink}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
-  if (smileTongue) {
-    mouth = `<path d="M90 114 Q100 124 110 114" stroke="${ink}" stroke-width="2.4" fill="none" stroke-linecap="round"/><ellipse cx="100" cy="123" rx="7" ry="8" fill="#f38b93"/><path d="M100 122 L100 127" stroke="#d96b78" stroke-width="1.2" stroke-linecap="round"/>`;
-  } else if (feat === "smug") {
-    mouth = `<path d="M90 118 Q100 126 112 116" stroke="${ink}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
-  }
-
-  /* 委屈神态（巴哥）：眉毛微垂 + 圆圆大眼睛 */
-  const brow = id === "pug"
-    ? `<path d="M68 70 Q77 65 86 71 M114 71 Q123 65 132 70" stroke="${ink}" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".8"/>`
-    : "";
+  /* 性格化神态：按人设选眼神/眉/嘴（萨摩耶保留吐舌微笑） */
+  const pf = PERSONA_FACE[id] || { eyes: "steady", brow: "", mouth: "" };
+  const mouth = personaMouth(id === "samoyed" ? "tongue" : pf.mouth, ink);
+  const brow = personaBrow(pf.brow, ink);
+  const eyesSvg = personaEyes(pf.eyes, ink);
 
   return `<svg viewBox="8 8 184 184" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${t.name} Q版全身插画">
     ${tail}
@@ -1433,10 +1484,7 @@ function dogSVG(t) {
     <ellipse cx="59" cy="101" rx="11.5" ry="6.5" fill="#f7a9ac" opacity=".5"/>
     <ellipse cx="141" cy="101" rx="11.5" ry="6.5" fill="#f7a9ac" opacity=".5"/>
     ${brow}
-    <ellipse cx="76" cy="82" rx="10" ry="11.5" fill="${ink}"/>
-    <ellipse cx="124" cy="82" rx="10" ry="11.5" fill="${ink}"/>
-    <circle cx="79" cy="78" r="3.6" fill="#fff"/><circle cx="127" cy="78" r="3.6" fill="#fff"/>
-    <circle cx="73" cy="86" r="1.7" fill="#fff" opacity=".9"/><circle cx="121" cy="86" r="1.7" fill="#fff" opacity=".9"/>
+    ${eyesSvg}
     <ellipse cx="100" cy="103" rx="8" ry="6" fill="${ink}"/>
     <circle cx="97" cy="101" r="2" fill="#fff" opacity=".5"/>
     ${mouth}
