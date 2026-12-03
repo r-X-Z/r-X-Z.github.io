@@ -12,8 +12,34 @@
   <meta name="author" content="汪格测试" />
   <meta name="copyright" content="Copyright © 2026 汪格测试. 保留所有权利。" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="汪格测试：24/48/72 题三档原创趣味测试，测出你的小狗人格。16 种狗狗人格，看看你是哪一只。" />
+  <meta name="description" content="汪格测试：24/48/72 题三档原创趣味性格测试，测出你的小狗人格。16 种狗狗人格、8 维性格画像，看看你是哪一只。" />
+  <meta name="keywords" content="性格测试,人格测试,趣味测试,小狗人格,你是哪种狗,汪格测试,狗狗人格测试,MBTI 小狗版" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="canonical" href="https://r-x-z.github.io/" />
+  <!-- 社交分享卡片：转发到微信/抖音/小红书/收藏时展示标题、描述与封面 -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="汪格测试 WAGGE" />
+  <meta property="og:title" content="汪格测试 WAGGE｜你是哪种小狗？人格测试 🐾" />
+  <meta property="og:description" content="16 种小狗人格 · 8 维性格画像，24/48/72 题三档任选，测完立刻出你的专属小狗报告。" />
+  <meta property="og:url" content="https://r-x-z.github.io/" />
+  <meta property="og:image" content="https://r-x-z.github.io/og-cover.png" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="汪格测试 WAGGE｜你是哪种小狗？人格测试 🐾" />
+  <meta name="twitter:description" content="16 种小狗人格 · 8 维性格画像，测完立刻出你的专属小狗报告。" />
+  <meta name="twitter:image" content="https://r-x-z.github.io/og-cover.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "汪格测试 WAGGE",
+    "applicationCategory": "EntertainmentApplication",
+    "description": "原创小狗人格趣味性格测试，16 种犬种人格与 8 维性格画像。",
+    "url": "https://r-x-z.github.io/",
+    "inLanguage": "zh-CN",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" }
+  }
+  </script>
   <title>汪格测试 WAGGE｜你是哪种小狗？超准人格测试 🐾</title>
   <!-- SVG favicon 优先；png fallback 兼容旧版 Safari（不支持 SVG 图标） -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23FFF1E4'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle'%3E%F0%9F%90%B6%3C/text%3E%3C/svg%3E" />
@@ -56,7 +82,7 @@
         <div class="hero-copy">
           <span class="eyebrow">WAGGE · DOG PERSONALITY TEST</span>
           <h1 id="homeTitle">你表面是人，骨子里是哪种<span class="hl">小狗</span>？</h1>
-          <p class="lead">24 / 48 / 72 题三档任选，测出藏在你性格里的那只狗 🐾 测完的人都说：太准了！</p>
+          <p class="lead">16 种小狗人格 · 8 维性格画像，24 / 48 / 72 题三档任选，测出藏在你性格里的那只狗 🐾 测完的人都说：太准了！</p>
           <div class="mode-picker" role="group" aria-label="选择题目数量">
             <button class="mode-btn active" id="quickModeBtn" type="button" data-mode="quick">
               <span class="mode-paw paw-fast" aria-hidden="true">🐾</span>
@@ -323,9 +349,10 @@
 
         <div class="result-actions">
           <button class="btn btn-primary" id="shareBtn" type="button" aria-label="分享测试结果链接给朋友">📤发给朋友测一测</button>
-          <button class="btn btn-ghost" id="copyBtn" type="button" aria-label="复制适合社交平台的结果文案">✨复制社交平台文案</button>
+          <button class="btn btn-ghost" id="saveImageBtn" type="button" aria-label="保存竖版结果分享图">🖼️ 保存分享图</button>
           <button class="btn btn-ghost" id="xhsBtn" type="button" aria-label="复制小红书风格文案">📕 小红书文案</button>
           <button class="btn btn-ghost" id="douyinBtn" type="button" aria-label="复制能推流的抖音文案">🎬 抖音文案</button>
+          <button class="btn btn-ghost" id="copyBtn" type="button" aria-label="复制适合社交平台的结果文案">✨复制结果文案</button>
           <button class="btn btn-ghost" id="retestBtn" type="button" aria-label="重新测试一遍">↻ 再测一次</button>
           <button class="btn btn-ghost" id="historyResultBtn" type="button">🕘 测试记录</button>
         </div>
