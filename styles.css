@@ -1129,3 +1129,6 @@ kbd { background: #fae9de; border-radius: 5px; padding: 1px 6px; font-family: in
   margin: 2px 0 10px;
 }
 .danmu-track span { font-size: 11.5px; }
+
+/* ---------- 原创作者署名 ---------- */
+.author-line { color: var(--accent-dark) !important; font-weight: 800; }
