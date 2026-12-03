@@ -1025,14 +1025,13 @@ kbd { background: #fae9de; border-radius: 5px; padding: 1px 6px; font-family: in
 .dark-tag-lo { background: #a98bb5; }
 .dark-side-note { margin: 9px 2px 0; font-size: 11px; line-height: 1.6; color: var(--muted); }
 
-/* ---------- 选项表情卡：大表情 + 情绪小标 + 原文 ---------- */
-.option-btn.opt-card { gap: 12px; padding: 12px 14px; align-items: center; }
+/* ---------- 选项表情卡：大表情 + 选项原文（表情随文字走，无重复小标） ---------- */
+.option-btn.opt-card { gap: 12px; padding: 13px 14px; align-items: center; }
 .opt-face {
   flex: none; width: 46px; height: 46px; display: grid; place-items: center;
   font-size: 27px; line-height: 1; border-radius: 13px; background: var(--accent-soft, #fff2f4);
 }
 .opt-card-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.opt-mood { align-self: flex-start; font-size: 9px; font-weight: 800; color: #fff; background: var(--accent, #f0856f); border-radius: 999px; padding: 1px 7px; }
 .opt-text { font-size: 13.5px; line-height: 1.45; }
 .option-btn.opt-card.selected .opt-face { background: #fff; box-shadow: 0 2px 8px rgba(240,133,111,.18); }
 @media (max-width: 360px) { .opt-face { width: 40px; height: 40px; font-size: 23px; } .opt-text { font-size: 12.5px; } }

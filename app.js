@@ -1518,6 +1518,28 @@ function questionDim(i) {
   q.opts.forEach(o => Object.entries(o.s).forEach(([k, v]) => { agg[k] = (agg[k] || 0) + v; }));
   return Object.keys(agg).sort((a, b) => agg[b] - agg[a])[0];
 }
+/* 情境组：同维度里场景相似的题归为一组（如"对方不回消息"4 题、"吵架发火"6 题）。
+   抽题时每组最多取一题，避免一次测试里连着遇到好几道同场景题。 */
+const SCENE_GROUPS = {
+  attach:  [[0,8],[1],[2],[3],[4],[5,10],[6],[7],[9,15],[11,14],[12],[13]],
+  secure:  [[16,18,19,22],[17],[20],[21],[23],[24,31],[25,30],[26],[27],[28],[29]],
+  express: [[32],[33,45],[34,44],[35],[36],[37],[38],[39],[40],[41],[42],[43],[46],[47]],
+  possess: [[48,57],[49],[50,62],[51],[52],[53,63],[54],[55],[56],[58],[59],[60],[61]],
+  test:    [[64,72,75],[65],[66,78],[67],[68],[69],[70],[71,73],[74],[76],[77],[79]],
+  give:    [[80],[81],[82],[83,88],[84],[85],[86],[87,92],[89],[90],[91],[93],[94],[95]],
+  calm:    [[96,97,99,102,105,109],[98,106],[100],[101,103],[104],[107],[108],[110],[111]],
+  ritual:  [[112],[113],[114],[115,121],[116],[117],[118],[119],[120],[122],[123],[124],[125],[126],[127]]
+};
+const SCENE_OF = {};
+Object.entries(SCENE_GROUPS).forEach(([d, groups]) => groups.forEach((ids, gi) => ids.forEach(i => { SCENE_OF[i] = d + ":" + gi; })));
+function shuffleArr(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
 function drawQuestions(count) {
   const byDim = {};
   DIMS.forEach(d => { byDim[d.k] = []; });
@@ -1527,20 +1549,22 @@ function drawQuestions(count) {
   const picked = [];
   DIMS.forEach((d, idx) => {
     const want = base + (idx < extra ? 1 : 0);
-    const pool = byDim[d.k].slice();
-    // Fisher-Yates 洗牌
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
+    // 先按情境组分桶，每组最多取一题；桶内随机、桶间随机
+    const buckets = {};
+    shuffleArr(byDim[d.k]).forEach(i => {
+      const key = SCENE_OF[i] != null ? SCENE_OF[i] : ("solo:" + i);
+      (buckets[key] = buckets[key] || []).push(i);
+    });
+    let chosen = [];
+    shuffleArr(Object.keys(buckets)).forEach(k => { if (chosen.length < want) chosen.push(buckets[k][0]); });
+    // 兜底：情境组数量不够时才跨组补（常规题量不会触发）
+    if (chosen.length < want) {
+      const rest = shuffleArr(byDim[d.k].filter(i => !chosen.includes(i)));
+      chosen = chosen.concat(rest.slice(0, want - chosen.length));
     }
-    picked.push(...pool.slice(0, want));
+    picked.push(...chosen);
   });
-  // 全局打乱，避免同维度题目扎堆出现
-  for (let i = picked.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [picked[i], picked[j]] = [picked[j], picked[i]];
-  }
-  return picked;
+  return shuffleArr(picked); // 全局打乱，避免同维度题目扎堆出现
 }
 
 const QMAX = QUESTIONS.map(q => {
@@ -1687,38 +1711,46 @@ function startLoadingTips() {
 }
 function stopLoadingTips() { clearInterval(loadingTipTimer); loadingTipTimer = null; }
 
-/* 选项表情卡：每个维度 5 档表情 + 情绪小标，按选项分值降序对应（第1项最强，末项最弱）。
+/* 选项表情卡：直接读「选项文字」选 emoji，表情和文字说同一件事。
+   旧版按题干关键词+选项位置取表情，出现过「有点上头」配「听见了但没往心里去」这种反义。
    纯展示层，不触碰分值/维度/作答流程；scale 程度题仍用狗爪条。 */
 const FACE_BY_DIM = {
-  attach: [["🥰","想黏着"],["😊","愿意陪"],["🙂","看情况"],["😌","各自安"],["🚪","别黏我"]],
-  secure: [["😌","很安心"],["🙂","还算稳"],["🤔","会留意"],["😟","有点慌"],["😰","很不安"]],
-  express: [["🗣️","直球说"],["😊","会暗示"],["🙂","看心情"],["😶","憋心里"],["🤐","死不开口"]],
-  possess: [["🦁","我的！"],["😤","会吃醋"],["🤔","有点介意"],["😌","不太在意"],["🙃","完全无所谓"]],
-  test:   [["🎭","试探控"],["😏","偶尔试"],["🤔","看情况"],["😶","从不试探"],["🤝","有话直说"]],
-  give:   [["💝","全给TA"],["😊","愿意付出"],["🤝","看情况"],["😌","顾好自己"],["🙅","不太会照顾人"]],
-  calm:   [["🧘","超冷静"],["😌","能稳住"],["😬","有点上头"],["😤","容易炸"],["😡","当场就爆"]],
-  ritual: [["🎂","仪式感满"],["🎉","会准备"],["🙂","看日子"],["😌","不太在意"],["🫥","完全不过"]]
+  attach: ["🥰","😊","🙂","😌","🚪"],
+  secure: ["😌","🙂","🤔","😟","😰"],
+  express: ["🗣️","😊","🙂","😶","🤐"],
+  possess: ["🦁","😤","🤔","😌","🙃"],
+  test:   ["🎭","😏","🤔","😶","🤝"],
+  give:   ["💝","😊","🤝","😌","🙅"],
+  calm:   ["🧘","😌","😬","😤","😡"],
+  ritual: ["🎂","🎉","🙂","😌","🫥"]
 };
-/* 题干关键词 → 专属表情组（5 档，从"最强烈"到"最淡"对应选项分值 3→0）。
-   命中关键词的题用专属表情，没命中的回退到维度默认，表情更贴题。 */
-const FACE_BY_KEYWORD = [
-  { re: /吃醋|和别人|前任|异性|别人聊|夸别人|mk|亲密合照|单独吃饭/, faces: [["😤","很介意"],["😏","有点酸"],["🤔","会留意"],["😌","不太在意"],["🙃","完全不care"]] },
-  { re: /已读不回|没回消息|不回|失联|消失|晚回|消息慢/, faces: [["😰","很慌"],["😟","有点悬"],["🙂","还好"],["😌","挺稳"],["🧘","完全不慌"]] },
-  { re: /吵架|冷战|顶嘴|气话|发火|冲突|误解|误会|狠话/, faces: [["😡","当场炸"],["😤","会顶回"],["😬","有点上头"],["😌","能稳住"],["🧘","先冷静"]] },
-  { re: /纪念日|生日|礼物|节日|惊喜|仪式|卡片|情书/, faces: [["🎁","精心准备"],["🎉","会庆祝"],["🙂","看情况"],["😌","不太在意"],["🫥","常常忘"]] },
-  { re: /抱抱|照顾|生病|陪|安慰|低落|难过|不舒服/, faces: [["🤗","全力照顾"],["😊","愿意陪"],["🤝","搭把手"],["😌","顾好自己"],["🙅","不太会照顾"]] },
-  { re: /试探|故意冷|反话|假装|套话|刺激|看反应|会不会来/, faces: [["🎭","很会试探"],["😏","偶尔试"],["🤔","看情况"],["😶","从不试探"],["🤝","有话直说"]] },
-  { re: /黏|见面|分开|出差|待在一起|独处|空间|腻/, faces: [["🥰","想黏着"],["😊","愿意陪"],["🙂","看情况"],["😌","各自安"],["🚪","别黏我"]] },
-  { re: /说出来|开口|直接|表白|夸|表达|告诉TA/, faces: [["🗣️","直球说"],["😊","会暗示"],["🙂","看心情"],["😶","憋心里"],["🤐","死不开口"]] },
-  { re: /委屈|撒娇|蹭|抱|哄|想你|想被/, faces: [["🥺","很需要"],["😊","会表达"],["🙂","还好"],["😌","能自洽"],["🙃","不需要"]] }
+/* 选项文字 → 表情：命中即可贴切表达；顺序即优先级，越具体越靠前。 */
+const EMOJI_BY_WORD = [
+  { re: /黏|腻|形影|贴着|抱着|不舍得|舍不得|形不分离|一刻不分开|天天在/, e: "🥰" },
+  { re: /慌|不安|焦虑|睡不着|胡思乱想|翻聊天记录|数日子|空落落|没着落|心里发毛|最怕|担心|悬/, e: "😰" },
+  { re: /酸|吃醋|介意|不是滋味|醋|别扭|不舒服|追问细节/, e: "😏" },
+  { re: /炸|发火|顶回|爆|凶|吼|翻脸|狠话|当场/, e: "😡" },
+  { re: /冷静|稳住|理性|不吵|先停|降温|平静/, e: "🧘" },
+  { re: /试探|故意冷|假装|反话|套话|看反应|套出|试试/, e: "🎭" },
+  { re: /直说|直球|开口|当场告诉|摊开|明说|有话直说|讲出来|说出来|主动说/, e: "🗣️" },
+  { re: /冷几天|冷处理|晾着|不理|冷战|冷一冷|先不联系|冷着/, e: "🥶" },
+  { re: /憋|闷|不开口|沉默|藏着|不说|忍着|索性不说了/, e: "🤐" },
+  { re: /记下来|记住|准备|张罗|精心|安排|礼物|惊喜|仪式|卡片|情书|策划/, e: "🎁" },
+  { re: /照顾|放下手头|帮忙|搭把手|主动|全给|付出|陪着|守着|跑前跑后/, e: "💝" },
+  { re: /各过各的|各回各家|别黏|不想被打扰|求之不得|喘口气|正好清静|只要空间|想要独处|完全不管|自己待着/, e: "🚪" },
+  { re: /委屈|撒娇|想被哄|想你|想抱|需要哄/, e: "🥺" },
+  { re: /安心|踏实|挺好|没事|自在|舒服|理解|正常|淡定|睡得着|放下了|过去了/, e: "😌" },
+  { re: /无所谓|不care|不在乎|没感觉|不用|随她|随便/, e: "🙃" },
+  { re: /看情况|看心情|不一定|偶尔|一般|还行|差不多|看日子|看对方|各自|各干各的|大半天|剩下时间|聊两句|一顿饭|报个平安/, e: "🙂" },
+  { re: /问|琢磨|琢磨|纳闷|奇怪|好奇|想弄清/, e: "🤔" }
 ];
-function optionFace(q, idx) {
-  const text = q.text || "";
-  const hit = FACE_BY_KEYWORD.find(x => x.re.test(text));
+function optionEmoji(q, idx) {
+  const t = (q.opts[idx] && q.opts[idx].t) || "";
+  const hit = EMOJI_BY_WORD.find(x => x.re.test(t));
+  if (hit) return hit.e;
   const d = questionDim(state.order[state.current]);
-  const faces = (hit && hit.faces) || FACE_BY_DIM[d] || FACE_BY_DIM.attach;
   const step = q.opts.length > 1 ? Math.round(idx / (q.opts.length - 1) * 4) : 0;
-  return faces[Math.max(0, Math.min(4, step))];
+  return (FACE_BY_DIM[d] || FACE_BY_DIM.attach)[Math.max(0, Math.min(4, step))];
 }
 
 function renderQuestion() {
@@ -1745,17 +1777,25 @@ function renderQuestion() {
           </button>`).join("")}
       </div>`;
   } else {
-    $("options").innerHTML = q.opts.map((o, idx) => {
-      const f = optionFace(q, idx);
-      return `
+    // 同一题里表情尽量不重复：命中同一个 emoji 时，用维度默认档位里没用过的补上
+    const used = new Set();
+    const emojis = q.opts.map((_, idx) => {
+      let e = optionEmoji(q, idx);
+      if (used.has(e)) {
+        const d = questionDim(gi);
+        const fallback = FACE_BY_DIM[d] || FACE_BY_DIM.attach;
+        e = fallback.find(x => !used.has(x)) || e;
+      }
+      used.add(e);
+      return e;
+    });
+    $("options").innerHTML = q.opts.map((o, idx) => `
       <button class="option-btn opt-card ${state.answers[gi] === idx ? "selected" : ""}" type="button" data-idx="${idx}">
-        <span class="opt-face" aria-hidden="true">${f[0]}</span>
+        <span class="opt-face" aria-hidden="true">${emojis[idx]}</span>
         <span class="opt-card-body">
-          <span class="opt-mood">${f[1]}</span>
           <span class="opt-text">${o.t}</span>
         </span>
-      </button>`;
-    }).join("");
+      </button>`).join("");
   }
   state.locked = false;
 }
