@@ -1558,7 +1558,7 @@ const state = {
 };
 
 const $ = (id) => document.getElementById(id);
-const CAT_TEXT = { hot: "话题款", family: "大众款", niche: "小众款" };
+const CAT_TEXT = { hot: "社交牛逼款", family: "靠谱款", niche: "隐藏款" };
 
 function showView(name) {
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
