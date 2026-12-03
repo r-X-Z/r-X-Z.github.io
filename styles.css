@@ -1132,3 +1132,10 @@ kbd { background: #fae9de; border-radius: 5px; padding: 1px 6px; font-family: in
 
 /* ---------- 原创作者署名 ---------- */
 .author-line { color: var(--accent-dark) !important; font-weight: 800; }
+
+/* ---------- 水印可爱狗爪印（SVG肉垫） ---------- */
+.card-watermark .wm-paw {
+  width: 20px; height: 20px; flex: none;
+  fill: var(--accent); opacity: .85;
+  vertical-align: middle;
+}

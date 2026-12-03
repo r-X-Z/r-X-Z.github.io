@@ -2686,6 +2686,33 @@ function topDims(res, n) {
     .map(d => d.n + " " + res.scores[d.k]).join(" / ");
 }
 
+/* 可爱肉垫狗爪印：四个脚趾 + 心形肉垫，用于分享图品牌行 */
+function drawPawMark(ctx, cx, cy, size, color) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  const s = size / 40;
+  ctx.scale(s, s);
+  ctx.fillStyle = color;
+  const toe = (x, y, rx, ry, rot) => {
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  toe(9, 12, 4.2, 5.4, -0.31);
+  toe(17, 7, 4.2, 5.6, -0.10);
+  toe(26, 8, 4.2, 5.6, 0.16);
+  toe(33, 14, 4.2, 5.4, 0.38);
+  ctx.beginPath();
+  ctx.moveTo(20, 18);
+  ctx.bezierCurveTo(14, 18, 10, 23, 10, 28);
+  ctx.bezierCurveTo(10, 33, 14, 36, 20, 36);
+  ctx.bezierCurveTo(26, 36, 30, 33, 30, 28);
+  ctx.bezierCurveTo(30, 23, 26, 18, 20, 18);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
 /* ============ 竖版结果分享图（3:4）：Canvas 绘制，一键下载 ============
    把犬种 SVG 序列化到画布，叠加名称/副标/契合度/八维 TOP/品牌水印，
    生成 1080×1440 PNG，方便直接发小红书 / 抖音。纯前端，不请求外部服务。 */
@@ -2703,11 +2730,12 @@ function drawShareCard(res) {
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  // 顶部品牌行
+  // 顶部品牌行：左侧可爱肉垫狗爪 + 品牌名，下面作者署名
+  drawPawMark(ctx, W / 2 - 168, 78, 30, "#F47B5A");
   ctx.textAlign = "center";
   ctx.fillStyle = "#E5643F";
   ctx.font = '700 34px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.fillText("汪格测试 WAGGE", W / 2, 90);
+  ctx.fillText("汪格测试 WAGGE", W / 2 + 14, 90);
   ctx.fillStyle = "#A29490";
   ctx.font = '500 22px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
   ctx.fillText("原创作者：萝卜洋葱", W / 2, 128);
